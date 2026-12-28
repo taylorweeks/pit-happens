@@ -1,0 +1,15 @@
+{
+  "name": "pit-happens",
+  "private": true,
+  "scripts": {
+    "start": "npx --yes http-server -p 8000 -c-1 .",
+    "check": "node --check game.js",
+    "fuzz": "node tests/fuzz.js 1",
+    "pits": "node tests/pits.js monza:sun:6",
+    "perf": "node tests/perf.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0",
+    "three": "0.128.0"
+  }
+}

@@ -1,0 +1,7 @@
+// tires: weave under the safety car, water-seeking on a drying road
+require('./h')({width:300,height:200},async p=>{for(const a of process.argv[2].split(','))console.log('TW',a,await p.evaluate(async a=>{const [c,mode]=a.split(':');const A=__apex;A.setQ(4);A.renderer.render=()=>{};A.launch('watch',c,mode==='sc'?'cloud':'mixed',8,20);await new Promise(r=>{const i=setInterval(()=>{if(A.state==='wrace'){clearInterval(i);r()}},30)});const W=A.W,o=[];let n=0,wv=0,wl=0,sm=0,hot=0,ws=0,cont=0,nxt=0,smax=0;window.__cl=(x,y,i)=>{if(i>1.5&&W.fl.m==='sc')cont++};
+if(mode==='sc')W.fl.force='sc';
+while(A.state==='wrace'&&W.t<420){A.wStep();n++;if(mode==='sc'&&W.t>50&&!W._k){W._k=1;const b=W.bots[12];b.dnf=true;b.c.v=b.c.vx=b.c.vz=0}
+if(n%12===0)for(const b of W.bots){if(b.dnf||b.ps)continue;if(W.fl.m==='sc'){sm++;if(b.wv>.3)wv++}if(!b.c.tire.slick){ws++;if(b.wl>.5){wl++}if(b.c.T>b.c.tire.opt+b.c.tire.win)hot++}}
+if(W.t>nxt){nxt+=20;const r=W.bots.filter(b=>!b.dnf&&!b.ps),av=f=>r.reduce((s,b)=>s+f(b),0)/r.length;o.push(`${W.t.toFixed(0)}${W.fl.m||''} T${av(b=>b.c.T).toFixed(0)}/${av(b=>b.c.tire.opt).toFixed(0)} wv${r.filter(b=>b.wv>.3).length} wl${r.filter(b=>b.wl>.5).length} I${r.filter(b=>!b.c.tire.slick).length}`)}}
+return JSON.stringify({weave:(wv/sm*100).toFixed(0)+'%',scContacts:cont,water:(wl/ws*100).toFixed(1)+'%',hot:(hot/ws*100).toFixed(0)+'%',dnf:W.bots.filter(b=>b.dnf).length})+' '+o.join(' | ')},a))});

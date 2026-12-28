@@ -51,6 +51,8 @@ In Engineer mode, `P` calls the car in, `T` opens the data screens and `1` `2` `
 |---|---|
 | `index.html` | Page structure |
 | `style.css` | All styling |
+| `CLAUDE.md` | Notes for working on the code with Claude Code |
+| `tests/` | Headless browser checks |
 | `icon.svg`, `icon-*.png`, `manifest.webmanifest` | Tab icon and home screen icons |
 | `game.js` | The whole game: tracks, physics, bots, race control, commentary, cameras |
 

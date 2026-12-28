@@ -836,7 +836,7 @@ function trackside(circ,Pt,nearD,rnd,clr,th){
     const [v0,v1]=row(2);for(const f of[-1,1]){const w=q=>{const p=Pt(i,q,0);return [p[0]+T.tx[i]*f*1.24,y-.8,p[2]+T.tz[i]*f*1.24]};quad(pos,uv,f<0?w(-7):w(7),f<0?w(7):w(-7),1.6,0,0,1,v0,v1)}break}
   // floodlight masts
   const lp=[];for(let i=10;i<N;i+=18){const sd=(i/18|0)%2?1:-1,q=Pt(i,sd*(wo(sd,i)+2),0);if(clr(q[0],q[2])<1.2||garage(sd,i))continue;S.add(new THREE.BoxGeometry(.22,13,.22),C3(0x7d828c),[q[0],q[1]+6.5,q[2]]);S.add(new THREE.BoxGeometry(1.6,.5,1.6),C3(0xd6dae0),[q[0],q[1]+13,q[2]]);lp.push(q[0],q[1]+12.8,q[2])}
-  {const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));lampGroup=new THREE.Points(g,lampMat);world.add(lampGroup)}
+  {const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));lampGroup=new THREE.Points(g,lampMat);world.add(lampGroup)}T.mast=lp;
   // car parks and landmarks in open ground
   const open=(m,from,to)=>{for(let a=0;a<500;a++){const i=Math.floor(rnd()*N),sd=rnd()<.5?-1:1,o=from+rnd()*(to-from),X=T.X[i]+T.nx[i]*sd*o,Z=T.Z[i]+T.nz[i]*sd*o;if(clr(X,Z)>m&&groundAt(X,Z)>-1&&!OBS.some(q=>q.big&&(q.x-X)**2+(q.z-Z)**2<(q.r+m)**2))return [X,groundAt(X,Z),Z]}return null};
   const cars=[];if(!T.street)for(let n=0;n<3;n++){const c=open(38,70,150);if(!c)continue;const a=rnd()*3;for(let r=0;r<6;r++)for(let q=0;q<14;q++){if(rnd()<.15)continue;const u=(q-6.5)*2.9,w=(r-2.5)*(r%2?6.4:6),X=c[0]+u*Math.cos(a)+w*Math.sin(a),Z=c[2]-u*Math.sin(a)+w*Math.cos(a);cars.push([X,groundAt(X,Z),Z,a])}OBS.push({x:c[0],z:c[2],r:26,h:c[1]+1.5,big:1,park:1})}
@@ -1195,7 +1195,7 @@ function updHUD(dt){
   const k=$('#kph');if(hudLast.kph!==kph){hudLast.kph=kph;k.firstChild.nodeValue=kph}
   setTxt('gear',state==='lights'?'N':car.vF<-.5?'R':String(g));
   const r=state==='lights'?(car.thr?.95:.3):rpm,on=Math.round((r-.42)/.58*15);
-  revI.forEach((e,i)=>{e.style.background=i<on?(i<5?'#1fd26a':i<10?'#ff1e3c':'#6a4dff'):'#2a2d3b'});
+  revI.forEach((e,i)=>{e.style.background=i<on?(i<5?'#1fd26a':i<10?'#ff1e3c':'#6a4dff'):'#24342b'});
   const tr=car.tire,lo=tr.opt-tr.win,hi=tr.opt+tr.win,TT=Math.round(car.T);
   setTxt('ttemp',TT+'°C');setTxt('tstate',(TT<lo?'Cold':TT>hi?'Overheating':'In window')+(W?` · ${Math.round((car.wear||0)*100)}% worn`:''));
   $('#ttemp').style.color=TT<lo?'#5fb4ff':TT>hi?'#ff8a4a':'#1fd26a';
@@ -1653,9 +1653,11 @@ function clearView(cam,x,z){const dx=x-cam.x,dz=z-cam.z,L2=dx*dx+dz*dz||1,ty=T.E
     o.off=true;o.inst.setMatrixAt(o.i,ZM);o.inst.instanceMatrix.needsUpdate=true;if(o.trunk){o.trunk.setMatrixAt(o.j??o.i,ZM);o.trunk.instanceMatrix.needsUpdate=true}}}
 function buildCams(){
   const N=T.N,raw=[],gap=T.street?2.2:8;
+  // no camera stands right behind a floodlight mast: slide it along the track until there is room
+  const clearOf=(i0,sd,g)=>{let bi=i0,bd=-1;for(const d of[0,3,-3,6,-6,9,-9]){const i=((i0+d)%N+N)%N,o=sd*((sd>0?T.wOR:T.wOL)[i]+g),x=T.X[i]+T.nx[i]*o,z=T.Z[i]+T.nz[i]*o,m=T.mast||[];let q=1e9;for(let k=0;k<m.length;k+=3)q=Math.min(q,Math.hypot(m[k]-x,m[k+2]-z));if(q>24)return i;if(q>bd){bd=q;bi=i}}return bi};
   for(let i=0;i<N;i++){const k=Math.abs(T.k[i]);if(k<1/160||k<Math.abs(T.k[(i+1)%N])||k<Math.abs(T.k[(i-1+N)%N]))continue;
-    const j=(i-6+N)%N,sd=bkSide(j,T.k[i]>0?-1:1),o=sd*((sd>0?T.wOR:T.wOL)[j]+gap);raw.push({s:T.S[j],x:T.X[j]+T.nx[j]*o,z:T.Z[j]+T.nz[j]*o})}
-  for(let i=0;i<N;i+=Math.round(110/T.ds)){const sd=bkSide(i,i%2?1:-1),o=sd*((sd>0?T.wOR:T.wOL)[i]+gap+1);raw.push({s:T.S[i],x:T.X[i]+T.nx[i]*o,z:T.Z[i]+T.nz[i]*o,str:1})}
+    const sd=bkSide((i-6+N)%N,T.k[i]>0?-1:1),j=clearOf((i-6+N)%N,sd,gap),o=sd*((sd>0?T.wOR:T.wOL)[j]+gap);raw.push({s:T.S[j],x:T.X[j]+T.nx[j]*o,z:T.Z[j]+T.nz[j]*o})}
+  for(let i0=0;i0<N;i0+=Math.round(110/T.ds)){const sd=bkSide(i0,i0%2?1:-1),i=clearOf(i0,sd,gap+1),o=sd*((sd>0?T.wOR:T.wOL)[i]+gap+1);raw.push({s:T.S[i],x:T.X[i]+T.nx[i]*o,z:T.Z[i]+T.nz[i]*o,str:1})}
   raw.sort((a,b)=>(a.str||0)-(b.str||0));const pick=[];
   // a camera that lands on a building or grandstand goes on its roof
   for(const k of raw){k.roof=0;for(const o of OBS)if(!o.inst&&(o.x-k.x)**2+(o.z-k.z)**2<(o.r+2)**2)k.roof=Math.max(k.roof,o.h+3);
@@ -1707,7 +1709,7 @@ function haloHUD(c,dt){const e=$('#halo'),on=!!c;if(e._on!==on){e._on=on;e.toggl
   const [g,r]=gearRpm(c.v),n=Math.round((r-.42)/.58*15),t=Math.round(e._t*25)*4,b=Math.round(e._b*25)*4,st=[g,Math.round(c.v*3.6),n,t,b,c.aero,c.ers>1].join();if(e._s===st)return;e._s=st;
   $('#hT').setAttribute('stroke-dasharray',`${t} 200`);$('#hB').setAttribute('stroke-dasharray',`${b} 200`);$('#hG').textContent=c.v<1?'N':g;$('#hS').textContent=Math.round(c.v*3.6);
   $('#hD').textContent='AERO';$('#hD').setAttribute('fill',c.aero?'#1fd26a':'#565b6b');$('#hE').textContent='BOOST';$('#hE').setAttribute('fill',c.ers>1?'#ffd319':'#565b6b');
-  e.querySelectorAll('.hr').forEach((q,i)=>q.setAttribute('fill',i<n?(i<5?'#1fd26a':i<10?'#ff1e3c':'#6a4dff'):'#2a2d3b'))}
+  e.querySelectorAll('.hr').forEach((q,i)=>q.setAttribute('fill',i<n?(i<5?'#1fd26a':i<10?'#ff1e3c':'#6a4dff'):'#24342b'))}
 function setShot(type,car,cam,min,max){W.shot={type,car,cam,t0:W.rt,min,max};W.follow=car;W.snap=true;W.cam=TYPES.indexOf(type);W.camLabel=CAML[type];updWctl()}
 function tvDone(sh,age,man){const c=sh.car.c,r=relS(sh.cam,c.s),d=Math.hypot(sh.cam.x-c.x,sh.cam.z-c.z);return((r<-110||d>360)&&age>=(man?0:sh.min))||age>sh.max+8}
 function pickStory(){
@@ -2230,7 +2232,7 @@ function pitStep(b){const c=b.c,P=T.pit,box=P.box[b.box],near=o=>{let d=(o.pq-b.
   // not across to the lane yet: stop short of where the wall begins, and the same before it ends on the way out
   if(b.ps===2||b.ps===3){const e=P.lane-1.7-b.po;if(e>0&&b.pq<P.ia+16){v=Math.min(v,Math.max(1.6,Math.sqrt(2*7*Math.max(0,(P.ia+14.5-b.pq)*T.ds-e*1.3))+1.6));if((P.ia+14.5-b.pq)*T.ds<e*1.1)v=0,b.hs=1}}
   // leaving: slot in behind a car that is already alongside at the end of the lane
-  if(v<.08)v=0;const a=b.ps===4?0:clamp((v-b.pv)*6,-13,b.ps===2?0:9.5);b.pa+=(a-b.pa)*Math.min(1,PDT*14);if(b.ps===4||b.pv+b.pa*PDT<=0&&v<.3){b.pv=0;b.pa=0}else b.pv=Math.max(0,b.pv+(v<b.pv?Math.min(b.pa,a):b.pa)*PDT);
+  if(v<.08)v=0;const a=b.ps===4?0:clamp((v-b.pv)*6,-13,9.5);b.pa+=(a-b.pa)*Math.min(1,PDT*14);if(b.ps===4||b.pv+b.pa*PDT<=0&&v<.3){b.pv=0;b.pa=0}else b.pv=Math.max(0,b.pv+(v<b.pv?Math.min(b.pa,a):b.pa)*PDT);
   b.pq+=b.pv*PDT/T.ds;const want=b.ps===4?P.bay:pitOff(b,b.pq),dm=(b.hs?Math.max(.85*b.pv,1.4):.85*b.pv)*PDT,o0=b.po;b.po+=clamp(want-b.po,-dm,dm);b.hsT=b.hs?(b.hsT||0)+PDT:0;if(b.hs&&b.po>P.lane-1.7)b.hs=0;
   // never slide sideways into a car that is alongside
   if(b.ps!==4&&b.po!==o0&&!(b.hsT>12))for(const o of L){const d=near(o),g0=Math.abs(o.po-o0),g1=Math.abs(o.po-b.po);if(Math.abs(d)<5.9&&g1<2.12&&g1<g0){b.po=o0;break}}
