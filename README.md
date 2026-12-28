@@ -6,7 +6,9 @@ A low-poly, F1-style racing game that runs in the browser. Parody teams, drivers
 
 ## Play
 
-Open `index.html` in a browser. There is nothing to install or build, but you need an internet connection the first time, because Three.js and the font load from the web.
+**[Play it in your browser](https://taylorweeks.github.io/pit-happens/)**
+
+To run your own copy, open `index.html` in a browser. There is nothing to install or build, but you need an internet connection the first time, because Three.js and the font load from the web.
 
 If you would rather use a local server:
 
