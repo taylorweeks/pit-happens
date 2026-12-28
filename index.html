@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pit Happens</title>
+<meta name="description" content="Pit Happens: a low-poly F1-style racing game with parody teams, drivers and 84 circuits modelled on real tracks, sorted into F1 and famous circuits folders with search. Race up to 25 bots over any number of laps with pit stops, damage, penalties, safety cars and a rain radar, play as the race engineer, chase time trial laps, run a championship, or watch bot races with TV cameras, broadcast graphics and two commentators.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%231b1c21'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23ff1e3c' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23c9ccd6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<canvas id="c"></canvas>
+<div id="load">Building circuits…</div>
+
+<div id="menu" hidden>
+  <div class="brand">
+    <svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><rect width="54" height="54" rx="12" fill="#ff1e3c"/><path d="M10 38 L24 14 h8 L18 38z M24 38 L38 14 h6 L30 38z" fill="#fff"/><circle cx="41" cy="36" r="4" fill="#111"/></svg>
+    <div><h1>Pit Happens</h1><p>The pinnacle of motorsport, give or take a pinnacle.</p></div>
+  </div>
+  <div class="tabs" id="tabs"><button id="tabRace" data-mode="race">Race</button><button id="tabEng" data-mode="eng">Engineer</button><button id="tabDaily" data-mode="daily">Daily</button><button id="tabCirc" data-mode="circuits">Time trial</button><button id="tabWatch" data-mode="watch">Watch</button></div>
+  <div id="raceSec" class="stack" hidden><h3>Format</h3><div class="seg sm two" id="fmtSel"></div><div id="season"></div></div>
+  <div id="trackSec"></div>
+  <h3 id="wxH">Weather</h3><div class="seg" id="wxSel"></div>
+  <h3>Time of day</h3><div class="seg sm three" id="todSel"></div>
+  <div id="drvSec" class="stack" hidden><h3><label for="drv">Driver name</label></h3><input id="drv" maxlength="14" autocomplete="off" spellcheck="false"><h3>Rivals</h3><div class="seg sm three" id="diffSel"></div><div class="nums"><label for="nStart"><span id="stL">Starting position</span><span class="st"><button data-nd="start,-1" aria-label="One place further forward">−</button><input id="nStart" type="number" inputmode="numeric" min="1" max="26"><button data-nd="start,1" aria-label="One place further back">+</button></span></label></div></div>
+  <div class="stack"><h3>Graphics</h3><div class="seg sm three" id="gfxSel"></div></div>
+  <div id="sensSec" class="stack"><h3>Steering</h3><div class="seg sm three" id="sensSel"></div></div>
+  <div id="ttSec" class="stack"><h3 id="tyH">Tires</h3><p class="keys" id="tyN" hidden></p><div class="tyres" id="tySel"></div>
+  <h3>Your team</h3><div class="teams" id="livSel"></div>
+  <h3 id="h3t">Targets</h3><div class="targets" id="tgt"></div></div>
+  <div id="watchSec" class="stack" hidden><div class="nums"><label for="nCars">Cars on the grid<span class="st"><button data-nd="bots,-1" aria-label="One car fewer">−</button><input id="nCars" type="number" inputmode="numeric" min="2" max="26"><button data-nd="bots,1" aria-label="One more car">+</button></span></label><label for="nLaps">Laps<span class="st"><button data-nd="laps,-1" aria-label="One lap fewer">−</button><input id="nLaps" type="number" inputmode="numeric" min="1" max="100"><button data-nd="laps,1" aria-label="One more lap">+</button></span></label></div><p class="keys" id="lenN"></p><h3>Car damage</h3><div class="seg sm three" id="dmgSel"></div><h3>Stewards and penalties</h3><div class="seg sm two" id="penSel"></div><details class="rules"><summary>Penalty rules</summary><ul><li><b>Track limits:</b> black and white flag on the third strike, then 5 seconds each time.</li><li><b>Gaining an advantage off track, forcing a car off, causing a collision:</b> 10 seconds, or 5 on the first lap. Bad crashes cost a drive-through or stop-and-go.</li><li><b>Blue flags:</b> let the car lapping you through, or take 5 seconds, then 10, then a drive-through.</li><li><b>Passing under yellow or a safety car:</b> 10 seconds. More cars, double yellow or passing the safety car itself: up to a stop-and-go.</li><li><b>Jump start, unsafe rejoin, weaving, moving under braking again:</b> 5 seconds.</li><li><b>Drive-through and stop-and-go:</b> serve it within two laps with P, never under a safety car. In the last three laps 20 or 30 seconds are added instead. Ignoring it is a black flag.</li><li><b>Black and orange flag:</b> pit for repairs within three laps.</li><li><b>Dry races of 8 laps or more:</b> use two different slick compounds or be disqualified.</li></ul></details><h3>Safety car and flags</h3><div class="seg sm two" id="flSel"></div>
+</div>
+  <button id="go"><b id="goT">Race</b> <span>Enter</span></button>
+  <p class="keys" id="keyN"></p>
+</div>
+
+<div id="hud" hidden>
+  <div id="tbox"><div id="time" class="num">0.000</div><div id="delta" hidden></div><div id="secs"><div class="sec" id="s1">S1</div><div class="sec" id="s2">S2</div><div class="sec" id="s3">S3</div></div></div>
+  <div id="wx"></div>
+  <div id="mapw"><svg id="map"></svg></div>
+  <div id="tyre"><svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="22" fill="#15161c" stroke="#333" stroke-width="6"/><circle id="tring" cx="27" cy="27" r="16" fill="none" stroke="#e8262b" stroke-width="5"/><text id="tlet" x="27" y="33" text-anchor="middle" font-size="16" font-weight="900" fill="#fff" font-family="Titillium Web,sans-serif">S</text></svg>
+    <div><b id="tname">Soft</b><div class="tt" id="ttemp">70°</div><small id="tstate">Cold</small><div class="gbar"><i id="tgrip"></i></div></div><svg id="dmgm" viewBox="0 0 38 64" role="img" aria-label="Car damage"></svg></div>
+  <div id="sysr" hidden></div>
+  <div id="spd"><div id="rev"></div><div id="kph">0<small>km/h</small></div><div id="gear">N</div><div id="aero">Aero</div></div>
+  <button id="menubtn">Menu</button>
+</div>
+<div id="lights" hidden><i></i><i></i><i></i><i></i><i></i></div>
+<svg id="halo" viewBox="-230 -74 460 190" hidden aria-hidden="true"></svg>
+<div id="wipe" aria-hidden="true"><i></i><i></i></div>
+<div id="msg"></div>
+<div id="rc" aria-live="polite"></div>
+<div id="pitp" hidden></div>
+<div id="engp" hidden></div>
+<div id="engd" hidden></div>
+<div id="fedge"></div>
+<div id="gridp" hidden><div class="box"></div></div>
+<div id="prL" class="prox" hidden></div><div id="prR" class="prox" hidden></div>
+<div id="whud" hidden>
+  <div id="tower"></div>
+  <div id="wmapw"><svg id="wmap" viewBox="0 0 150 150"></svg></div>
+  <div id="wfc"></div>
+  <div id="wctl"><button id="wcam">Camera<small id="wcamN">TV camera</small></button><button id="wdir">Director<small id="wdirN">Auto</small></button><button id="wcomb">Commentary<small id="wcomN">On</small></button><button id="wspd">Speed<small id="wspdN">1×</small></button><button id="wmenu">Menu</button></div>
+  <div id="info" aria-live="off"></div>
+  <div id="wcom"><b id="wcomW">Commentary</b><span id="wcomT"></span></div>
+  <div id="wcap"></div>
+</div>
+<div id="paus" hidden><div class="box"><h2>Paused</h2><button id="pGo">Resume <span>Esc</span></button><button id="pRe">Restart <span>F</span></button><button id="pSnd">Sound on</button><button id="pMe">Quit to menu</button><p id="pFps"></p></div></div>
+<div id="wres" hidden><div class="box">
+  <p id="wrt"></p><h2 id="wwin"></h2>
+  <div class="seg sm three" id="wseg"></div>
+  <div class="tw" id="wtab"></div><div id="wst" hidden></div><div id="wch" hidden></div>
+  <div class="rbtn"><button class="pri" id="wagain">Race again (F)</button><button id="wback">Menu (Esc)</button></div>
+</div></div>
+
+<div id="res" hidden><div class="box">
+  <h2 id="rtitle">Lap complete</h2>
+  <div id="rtime">0.000</div>
+  <div id="rnote"></div>
+  <div id="rsec"></div>
+  <p id="rinfo"></p>
+  <div class="rbtn"><button class="pri" id="again">Again (F)</button><button id="garage">Garage (Esc)</button></div>
+  <button id="copy">Copy result</button>
+  <input id="share" readonly hidden>
+</div></div>
+
+<div id="touch" hidden><button id="tL" aria-label="Steer left">◀</button><button id="tR" aria-label="Steer right">▶</button><button id="tB">BRAKE</button><button id="tG">GAS</button><button id="tA">AERO</button><button id="tX">RESET</button><button id="tP">PIT</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
