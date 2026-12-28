@@ -94,7 +94,7 @@ These were all asked for. Keep them unless told otherwise.
 - Wet races on tight tracks (Monaco, Zandvoort) still have more contact than others
 - Small stutters in the first seconds of a race and when a car is rebuilt at a pit stop
 - The Nordschleife takes a couple of seconds to load
-- The frame rate has only been measured on slow test machines. The target is a 240 Hz monitor. The pause menu shows the current fps
+- Frame rate needs a proper look on the owner's Mac. The target is a 240 Hz monitor, but the one reading taken there showed 30 fps (seconds into a race, in a remote-controlled Chrome window, so possibly throttled). The pause menu shows the current fps
 - Commentary voices come from the browser, so they differ by browser. Edge has a real Afrikaans voice
 
 ## Ideas not built yet
