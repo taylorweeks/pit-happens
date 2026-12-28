@@ -49,6 +49,7 @@ In Engineer mode, `P` calls the car in, `T` opens the data screens and `1` `2` `
 |---|---|
 | `index.html` | Page structure |
 | `style.css` | All styling |
+| `icon.svg`, `icon-*.png`, `manifest.webmanifest` | Tab icon and home screen icons |
 | `game.js` | The whole game: tracks, physics, bots, race control, commentary, cameras |
 
 Progress is saved in the browser's local storage.
