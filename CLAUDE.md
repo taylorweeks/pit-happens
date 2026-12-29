@@ -60,7 +60,7 @@ Hooks the tests use, also handy in the browser console:
 - `W` is the current race and `W.bots` is every car, including the player (`W.me`) and the engineer's driver (`W.eng`). Each has `b.c`, its physical car. `c.s` is distance along the track, `c.off` is sideways distance from the centre line in metres, positive towards the pits
 - `T` is the track: centre line `T.X`/`T.Z`, normals `T.nx`/`T.nz`, racing line `T.lo`, line curvature `T.lk`, distance to the next braking zone `T.nc`, pit lane `T.pit`. Half the road width is `HW` (7 m)
 - One step: `wStep` → `botAI` (which calls `brain` for intent and `aiInput` for controls) → `phys` → `collide`
-- Pit lane: `b.ps` is 0 on track, 1 heading in, 2 entry, 3 driving to the box, 4 stopped, 5 driving out, 6 exit. From 2 on the car follows a set path in `pitStep` and skips `phys` and `collide`
+- Pit lane: `b.ps` is 0 on track, 1 heading in, 2 entry, 3 driving to the box, 4 stopped, 5 driving out, 6 exit. From 2 on the car follows a set path in `pitStep` and skips `phys` and `collide`. At the entry `pitFirst` decides who goes first for any pair of cars; use it for every rule there, because two rules that disagree gridlock the pits
 - Flags: `fm()` returns `green`, `vsc`, `sc` or `red`. `neutral()` is true whenever racing is paused
 - Weather: `WX.wet` is the whole track, `c.lw` scales it for the bit of road under that car. `W.tk.seg` is how dry the racing line is, per segment, and only cars driving over it dry it
 - Tire life, weather, mistakes and breakdowns all scale with race length (`LK`, `WK`, `WQ`)
@@ -102,7 +102,7 @@ These were all asked for. Keep them unless told otherwise.
 ## Known rough spots
 
 - Wet races on tight tracks (Monaco, Zandvoort) still have more contact than others
-- When every car pits at once (`node tests/pits.js monza:cloud:5:1`), cars sometimes overlap at the pit entry (`1-2`, `2-2`), in some runs for a very long time, and a few wait more than 6 s in the lane
+- When every car pits at once, very short overlaps (0.1 to 0.2 s) can still happen at the pit entry in the rain. `stuck` cars ending in 3 in `tests/pits.js` are waiting behind their teammate, which is normal
 - Small stutters in the first seconds of a race and when a car is rebuilt at a pit stop
 - The Nordschleife takes a couple of seconds to load
 - Frame rate still needs a reading on the owner's Mac. The target is a 240 Hz monitor (4.2 ms a frame). The one reading taken there showed 30 fps, possibly a cap by the browser or by battery saving. Auto graphics used to handle a cap and normal (not retina) screens wrongly; that is fixed. `__apex.hz()` in the console gives ms per screen refresh, ms per frame and the graphics level (0 is best). About 30 fps at level 0 after 30 s means a cap, not the graphics card

@@ -1423,7 +1423,9 @@ function botAI(b,cap){
     const odl=o.c.off-T.lo[o.c.idx];near.push({o,px:o.ps===1||o.mg>W.t&&!o.ps,ds,pf:o.c.off+(o.c.vx*T.nx[o.c.idx]+o.c.vz*T.nz[o.c.idx])*.5,cl:c.vF-o.c.vF,dl:o.dnf?odl:odl*.5+o.dl*.5,slow:o.dnf||o.c.v<12,lap:o.prog-b.prog>L*.5,slowr:b.prog-o.prog>L*.5})}
   // braking zones and corners: stay on the line and queue; only straights are for pulling out
   const cz=(b.vp||99)<v-1.5||Math.abs(T.lk[c.idx])>1/140||Math.abs(T.lk[jl])>1/140,kd=cz?.6:.1,kb=cz?5:26;
-  if(gt>=b.lock&&--b.pt<=0&&neutral()&&b.ps!==1){b.pt=3;b.dlT=0;for(const n of near)if((n.o.dnf||n.slow&&n.o.c.v<3)&&n.ds>-7&&n.ds<90&&Math.abs(n.pf-loJ)<3.6){b.dlT=clamp(n.pf+(n.pf>0?-4.4:4.4),-edge,edge)-loJ}}
+  // staying out while others turn in: pass them on the far side, never between them and the lane, and lift for one that is already ahead (see pitStep)
+  let plim=99;if(!b.ps&&!(b.mg>W.t))for(const n of near)if(n.ds>-7&&n.ds<70&&pitMrg(n.o))plim=Math.min(plim,Math.max(-edge,Math.min(HW-4.7,n.o.c.off-3.2)));
+  if(gt>=b.lock&&--b.pt<=0&&neutral()&&b.ps!==1){b.pt=3;b.dlT=0;for(const n of near)if((n.o.dnf||n.slow&&n.o.c.v<3)&&n.ds>-7&&n.ds<90&&Math.abs(n.pf-loJ)<3.6){b.dlT=clamp(n.pf+(n.pf>0?-4.4:4.4),-edge,edge)-loJ}b.dlT=Math.min(b.dlT,plim-loJ)}
   else if(gt>=b.lock&&b.pt<=0){b.pt=3;let best=b.dlT,bc=1e9;
     for(const x of DOFF){if(Math.abs(lo0+x)>edge||Math.abs(loJ+x)>edge)continue;
       let cst=(B.aim!=null&&!cau?(cz?.1:.34)*Math.abs(lo0+x-B.aim):0)+(cau?6*Math.min(9,x*x)*kd:0)+(b.eng&&b.hold?kd*2.5:b.eng&&b.race>0?kd*.6:kd)*(B.aim!=null&&!cz?.25:1)*x*x+.6*Math.abs(x-b.dlT);
@@ -1436,6 +1438,7 @@ function botAI(b,cap){
         if(b.eng&&b.race<0&&!cz&&!n.lap&&n.ds<=-6.5&&n.ds>-30)cst+=1.1*Math.min(4,Math.abs(x-n.dl));
         if(n.lap&&n.ds>0&&n.ds<30)cst+=2*x*x;
         if(n.px&&!b.ps&&!(b.mg>W.t)&&n.ds>-7){const r=lo0+x-(HW-4.7);if(r>0)cst+=70*r}}
+      if(lo0+x>plim)cst+=70*(lo0+x-plim);
       if(cst<bc){bc=cst;best=x}}
     b.dlT=best}
   if(b.ps===1)b.dlT=HW-1.6-loJ;
@@ -1445,7 +1448,7 @@ function botAI(b,cap){
   if(b.mg&&!b.ps){if(W.t>b.mg)b.mg=0;else{let th=false;for(const o of W.bots){if(o===b||o.gone||o.dnf||o.ps)continue;const d=relS({s:o.c.s},c.s),q=o.c.vF-v;if(d<8&&(d>-9||q>4&&-d<q*4+14)){th=true;break}}if(th)b.dlT=HW-1.5-loJ;else if(v>30)b.mg=0}}
   b.dl+=clamp(b.dlT-b.dl,-(b.ps===1?6.5:3.2)*PDT,(b.ps===1?6.5:3.2)*PDT);
   let tight=0;for(let m=0;m<=26;m+=3)tight=Math.max(tight,Math.abs(T.lk[(c.idx+m)%N]));
-  let cp=b.ps===1?b.pcap:cap||0;const gv=tireMu(c,env,v)*MU0*G*(T.bm?T.bm[c.idx]:1),latU=Math.min(.94,v*v*Math.max(Math.abs(T.lk[c.idx]),Math.abs(T.lk[jl]))/(gv*(1+DF*v*v))),abf=gv*.8*Math.sqrt(1-latU*latU)*(1+Math.min(0,(T.gr[c.idx]||0)*1.2));
+  let cp=b.ps===1?b.pcap:cap||0;if(plim<99)for(const n of near)if(n.o.so===b&&n.o.pgo&&pitMrg(n.o)&&n.ds>0&&n.ds<8){const q=Math.max(2,n.o.c.v-4);cp=cp?Math.min(cp,q):q}const gv=tireMu(c,env,v)*MU0*G*(T.bm?T.bm[c.idx]:1),latU=Math.min(.94,v*v*Math.max(Math.abs(T.lk[c.idx]),Math.abs(T.lk[jl]))/(gv*(1+DF*v*v))),abf=gv*.8*Math.sqrt(1-latU*latU)*(1+Math.min(0,(T.gr[c.idx]||0)*1.2));
   // two cars rarely fit through a hairpin: whoever is slightly behind lifts and tucks in
   // the lift is limited to a share of normal corner speed, otherwise it multiplies down a full grid until everyone crawls
   if(tight>(st<50?1/45:1/34))for(const n of near)if(n.ds>2.4&&n.ds<7&&!n.o.dnf&&!n.o.ps&&Math.abs(c.off-n.o.c.off)<4.4&&n.o.c.vF>6){const q=Math.max(5,Math.min(b.vp||60,60)*.9,n.o.c.vF-1.2,v-.8);if(!cp||q<cp)cp=q}
@@ -2208,11 +2211,15 @@ function finishStop(b){const was=b.tire;b.tire=b.next||chooseTire(b);(W.stopL=W.
    so nobody drives through anybody, and a car only leaves its box into a gap ---------------- */
 const PV=22.2,sm01=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
 const pitQ=c=>{let fo=c.s-T.S[c.idx];if(fo>T.L/2)fo-=T.L;else if(fo<-T.L/2)fo+=T.L;return pitIdx(c)+fo/T.ds};
-function pitIn(b){const c=b.c;b.ps=2;c.pit=true;b.pq=pitQ(c);b.po=b.po0=c.off;b.pv=Math.min(c.v,30);b.pa=0;b.held=0;b.rel=0;b.wait=0;b.pw=0;b.srv=0;b.hs=0;b.ph0=c.h-Math.atan2(T.tx[c.idx],T.tz[c.idx]);b.ph0=Math.atan2(Math.sin(b.ph0),Math.cos(b.ph0));onPitIn(b)}
+function pitIn(b){const c=b.c;b.ps=2;c.pit=true;b.pq=pitQ(c);b.po=b.po0=c.off;b.pv=Math.min(c.v,30);b.pa=0;b.held=0;b.rel=0;b.wait=0;b.pw=0;b.mrg=0;b.sd=b.so=null;b.srv=0;b.hs=0;b.ph0=c.h-Math.atan2(T.tx[c.idx],T.tz[c.idx]);b.ph0=Math.atan2(Math.sin(b.ph0),Math.cos(b.ph0));onPitIn(b)}
 // where this car wants to be, sideways, at any point of the lane
 function pitOff(b,q){const P=T.pit,sp=(P.box[1]-P.box[0])*T.ds,sw=clamp(2*(sp-5.8),14,24);let o=q<P.ib-20?lerp(b.po0,P.lane,sm01((q-P.ia)/16)):lerp(P.lane,HW-1.3,sm01((q-(P.ib-20))/17));
   if(b.rel)return lerp(P.bay,o,sm01((q-P.box[b.box])*T.ds/sw));if(b.ps===5||b.ps===6)return o;
   const d=(P.box[b.box]-q)*T.ds;return b.wait?lerp((P.lane+P.bay)/2,o,sm01((d-6.6)/10)):lerp(P.bay,o,sm01(d/sw))}
+// who goes first where the cars merge into the lane. One answer for every pair, so two cars can never wait for each other: clear of each other side by side,
+// the one nearer the lane goes; otherwise the one in front. A car let out of a stopped queue (mrg) goes before everybody
+const pitMrg=b=>b.ps===2&&b.pq<T.pit.ia+18;
+function pitFirst(o,b){if(!o.mrg!==!b.mrg)return !!o.mrg;const d=(o.pq-b.pq)*T.ds,w=o.po-b.po;if(Math.abs(d)<6.4&&Math.abs(w)>1.9)return w>0;return d>0||d===0&&W.bots.indexOf(o)<W.bots.indexOf(b)}
 function pitStep(b){const c=b.c,P=T.pit,box=P.box[b.box],near=o=>{let d=(o.pq-b.pq)*T.ds;return d},L=W.bots.filter(o=>o!==b&&!o.gone&&o.ps>=2&&o.pq!=null);
   const srv=b.order&&(!neutral()||b.srv)?b.order.k:null;
   if(b.ps===2&&!b.dnf&&srv==='dt'&&b.pq>P.ia+17){b.ps=5;b.srv=1}if(b.ps===2&&b.pq>P.ia+16&&(box-b.pq)*T.ds<70)b.ps=3;
@@ -2228,9 +2235,12 @@ function pitStep(b){const c=b.c,P=T.pit,box=P.box[b.box],near=o=>{let d=(o.pq-b.
   if(b.ps===5&&b.pq>=P.ib-24)b.ps=6;
   if(b.ps!==4){v=Math.min(v,Math.sqrt(2*6.5*Math.max(0,go-.12))+.05);
     // look along the path: anything on it, or pulling onto it, sets the speed
-    // at the entry everybody is heading for the same strip, so it is one queue: whoever is behind gives way at once
-    if(b.ps===2&&b.pq<P.ia+18)for(const o of L){const d=near(o),w=o.po-b.po;if(o.ps>3||d>40||d<-6.4)continue;if(Math.abs(d)<6.4&&Math.abs(w)>1.5){if(w>0)v=Math.min(v,o.pv*.55);continue}if(d<0||d===0&&W.bots.indexOf(o)>W.bots.indexOf(b))continue;v=Math.min(v,d<6.4?o.pv*.55:Math.sqrt(o.pv*o.pv*.96+2*6.5*Math.max(0,d-7)))}
-    if(!(b.pw>14))for(const o of L){const d=near(o);if(d<=.5||d>46||d-5.9>go)continue;const his=o.ps===5&&o.rel&&o.po>P.lane+.3?Math.max(P.lane,o.po-2.2):o.po;let hit=false;for(const z of[-5.6,-2.8,0,2.8]){const at=Math.min(go,Math.max(0,d+z)),m=pitOff(b,b.pq+at/T.ds);if(m>his-2.08&&m<o.po+2.08&&Math.abs(d-at)<5.9){hit=true;break}}if(!hit)continue;
+    // at the entry everybody is heading for the same strip, so it is one queue: whoever is behind gives way at once. If it has stopped, the car at the front pulls out
+    const mrg=pitMrg(b);if(!mrg)b.mrg=0;else if(b.pw>1&&!L.some(o=>pitMrg(o)&&(o.mrg||near(o)>0||near(o)===0&&W.bots.indexOf(o)<W.bots.indexOf(b))))b.mrg=1;
+    if(mrg)for(const o of L){const d=near(o);if(o.ps>3||d>40||d<-6.4||!pitFirst(o,b))continue;v=Math.min(v,d<6.4?o.pv*.55:Math.sqrt(o.pv*o.pv*.96+2*6.5*Math.max(0,d-7)))}
+    // a car staying out may be on the pit side of the road: do not cut across it. Whoever is ahead when they meet goes first, and that is decided once
+    b.sd=null;if(mrg)for(const o of W.bots){if(o===b||o.gone||o.ps||o.c.v<.5)continue;const d=(pitQ(o.c)-b.pq)*T.ds,w=o.c.off-b.po;if(d<-6.2||d>6.2||w<=0||w>4.5)continue;if(b.so!==o){b.so=o;b.pgo=d<-1&&o.c.v<18}if(!b.pgo)v=Math.min(v,o.c.v*.6,Math.max(3,Math.sqrt(12*Math.max(0,20-(b.pq-P.ia)*T.ds))));if(w<2.3)b.sd=o}
+    if(!(b.pw>14))for(const o of L){const d=near(o);if(d<=.5||d>46||d-5.9>go||mrg&&pitMrg(o)&&!pitFirst(o,b))continue;const his=o.ps===5&&o.rel&&o.po>P.lane+.3?Math.max(P.lane,o.po-2.2):o.po;let hit=false;for(const z of[-5.6,-2.8,0,2.8]){const at=Math.min(go,Math.max(0,d+z)),m=pitOff(b,b.pq+at/T.ds);if(m>his-2.08&&m<o.po+2.08&&Math.abs(d-at)<5.9){hit=true;break}}if(!hit)continue;
       v=Math.min(v,Math.sqrt(o.pv*o.pv*.96+2*6.5*Math.max(0,d-7)))}
     // and at the exit, the ones already back on the track may be braking for the first corner
     if(b.pq>P.ib-55)for(const o of W.bots){if(o===b||o.gone||o.ps>=2||o.c.off<HW-5)continue;let d=(pitQ(o.c)-b.pq)*T.ds;if(d<=0||d>60)continue;v=Math.min(v,Math.sqrt(o.c.v*o.c.v*.92+2*6.5*Math.max(0,d-8.5)))}
@@ -2241,6 +2251,7 @@ function pitStep(b){const c=b.c,P=T.pit,box=P.box[b.box],near=o=>{let d=(o.pq-b.
   if(v<.08)v=0;const a=b.ps===4?0:clamp((v-b.pv)*6,-13,9.5);b.pa+=(a-b.pa)*Math.min(1,PDT*14);if(b.ps===4||b.pv+b.pa*PDT<=0&&v<.3){b.pv=0;b.pa=0}else b.pv=Math.max(0,b.pv+(v<b.pv?Math.min(b.pa,a):b.pa)*PDT);
   b.pq+=b.pv*PDT/T.ds;const want=b.ps===4?P.bay:pitOff(b,b.pq),dm=(b.hs?Math.max(.85*b.pv,1.4):.85*b.pv)*PDT,o0=b.po;b.po+=clamp(want-b.po,-dm,dm);b.hsT=b.hs?(b.hsT||0)+PDT:0;if(b.hs&&b.po>P.lane-1.7)b.hs=0;
   // never slide sideways into a car that is alongside
+  if(b.sd&&b.po>o0)b.po=o0;
   if(b.ps!==4&&b.po!==o0&&!(b.hsT>12))for(const o of L){const d=near(o),g0=Math.abs(o.po-o0),g1=Math.abs(o.po-b.po);if(Math.abs(d)<5.9&&g1<2.12&&g1<g0){b.po=o0;break}}
  
   const N=T.N,f=Math.floor(b.pq),u=b.pq-f,i=((f%N)+N)%N,j=(i+1)%N,ox=T.X[i]+T.nx[i]*b.po,oz=T.Z[i]+T.nz[i]*b.po,x=lerp(ox,T.X[j]+T.nx[j]*b.po,u),z=lerp(oz,T.Z[j]+T.nz[j]*b.po,u);
