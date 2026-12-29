@@ -618,7 +618,7 @@ function poseCar(m,c,dt){EO=upAt(c,c.rx,c.rz);const U0=T.up||T.bk?(upAt(c,c.rx+M
   m.g.position.set(x,c.ry+c.kl+(c.lift||0),z);m.g.rotation.set(c.pv-Math.atan(sl)+(c.lx||0),c.rh,Math.atan(sr)+c.rv+(c.lz||0),'YXZ');EO=0}
 
 
-function disposeTree(o){o.traverse(x=>{if(x.geometry)x.geometry.dispose();if(x.material)[].concat(x.material).forEach(m=>{if(!KEEP.has(m)&&m!==carMat)m.dispose()})})}
+function disposeTree(o){o.traverse(x=>{if(x.geometry&&!x.geometry.userData.keep)x.geometry.dispose();if(x.material)[].concat(x.material).forEach(m=>{if(!KEEP.has(m)&&m!==carMat)m.dispose()})})}
 function buildWorld(circ){
   if(world){scene.remove(world);disposeTree(world)}
   world=new THREE.Group();scene.add(world);OBS=[];
@@ -882,11 +882,13 @@ class CB extends Batch{
     for(const [Q,e] of[[S[0],-1],[S[S.length-1],-2]]){const n=Q.p.length,col=cf(e,0);for(let i=1;i<n-1;i++)this.tri(map(Q.p[0],Q.t),map(Q.p[i],Q.t),map(Q.p[i+1],Q.t),col)}}
   rod(a,b,r,col){const d=new THREE.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]),L=d.length(),q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()),e=new THREE.Euler().setFromQuaternion(q);this.add(new THREE.CylinderGeometry(r,r,L,5),col,[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],[e.x,e.y,e.z])}
   mesh(mat){const m=new THREE.Mesh(this.geo(),mat);m.castShadow=!mat.transparent;return m}}
-function makeCar(liv,ghost,tc){
-  const A=C3(liv.a),Bc=C3(liv.b),D=C3(0x1b1c21),K=C3(0x0b0b0d),Gm=C3(0x474a52),H=C3(liv.h||0xffd21f);
-  const mat=ghost?new THREE.MeshBasicMaterial({color:ghost,transparent:true,opacity:.3,depthWrite:false}):carMat;
+// Cars share their parts: teammates have the same bodywork and every car on the same tires the same wheels. A part is copied the first time it is damaged (own, refine)
+const PARTS=new Map(),part=(k,f)=>{let g=PARTS.get(k);if(!g){PARTS.set(k,g=f());g.userData.keep=1}return g};
+function own(me){const g=me.geometry;if(g.userData.keep){me.geometry=g.clone();me.geometry.userData={}}}
+function carGeo(liv){
+  const A=C3(liv.a),Bc=C3(liv.b),D=C3(0x1b1c21),K=C3(0x0b0b0d),H=C3(liv.h||0xffd21f);
   const zm=(p,t)=>[p[0],p[1],t],zM=(p,t)=>[-p[0],p[1],t],xm=(p,t)=>[t,p[1],p[0]];
-  const g=new THREE.Group(),b=new CB();
+  const b=new CB();
   // monocoque, nose and engine cover: octagonal sections lofted nose to tail
   const bs=(t,w,h,y,tw)=>{tw=tw??w*.55;const bw=w*.78;return {t,p:[[-bw/2,y],[bw/2,y],[w/2,y+h*.35],[w*.46,y+h*.75],[tw/2,y+h],[-tw/2,y+h],[-w*.46,y+h*.75],[-w/2,y+h*.35]]}};
   b.loft([bs(2.66,.14,.09,.17,.07),bs(2.25,.24,.16,.18),bs(1.65,.38,.26,.19),bs(1.1,.54,.37,.16),bs(.75,.7,.47,.12,.42),bs(.2,.8,.5,.1,.5),bs(-.25,.82,.62,.1,.36),bs(-.7,.78,.86,.1,.2),bs(-1.25,.62,.7,.1,.18),bs(-1.8,.42,.52,.1,.14),bs(-2.22,.26,.38,.12,.1)],zm,
@@ -922,7 +924,6 @@ function makeCar(liv,ghost,tc){
     b.rod([s*.25,.22,2],[s*.72,.27,1.78],.018,D);b.rod([s*.25,.22,1.5],[s*.72,.27,1.78],.018,D);
     b.rod([s*.3,.5,-1.38],[s*.66,.46,-1.6],.018,D);b.rod([s*.25,.5,-1.85],[s*.66,.46,-1.6],.018,D);
     b.rod([s*.3,.22,-1.35],[s*.66,.28,-1.6],.018,D);b.rod([s*.3,.22,-1.85],[s*.66,.28,-1.6],.018,D)}
-  const body=b.mesh(mat);g.add(body);
   // front wing is its own mesh so a hard hit can knock it off
   const fw=new CB();
   fw.loft([fr(3,1.86,.09,.03),fr(2.55,2,.1,.04)],zm,()=>Bc);
@@ -930,21 +931,23 @@ function makeCar(liv,ghost,tc){
   const fe=[{t:3.02,p:[[.97,.08],[1.01,.08],[1.01,.25],[.97,.25]]},{t:2.36,p:[[.97,.08],[1.01,.08],[1.01,.38],[.97,.38]]}];
   fw.loft(fe,zm,()=>Bc);fw.loft(fe,zM,()=>Bc);
   for(const s of[-1,1])fw.add(new THREE.BoxGeometry(.03,.1,.22),D,[s*.07,.17,2.5]);
-  const wing=fw.mesh(mat);g.add(wing);
-  // rear flap on a pivot, opens with active aero
-  const flap=new THREE.Group();flap.position.set(0,1.06,-2.42);g.add(flap);
-  const fb=new CB();fb.loft(span([[.12,0],[0,.04],[-.18,.06],[-.22,.03],[-.05,-.01]],.5),xm,()=>A);flap.add(fb.mesh(mat));
-  let rl=null;if(!ghost){rl=new THREE.MeshBasicMaterial({color:0x330000});const m=new THREE.Mesh(new THREE.BoxGeometry(.14,.08,.04),rl);m.position.set(0,.5,-2.64);g.add(m)}
-  // octagonal tyres with the compound stripe on the sidewall
-  const wheels=[];
-  for(const [x,z,r,w,f] of[[.84,1.78,.36,.36,1],[-.84,1.78,.36,.36,1],[.82,-1.6,.38,.44,0],[-.82,-1.6,.38,.44,0]]){
-    const st=new THREE.Group();st.position.set(x,r,z);g.add(st);const sp=new THREE.Group();st.add(sp);
-    const wb=new CB(),sx=Math.sign(x);
-    wb.add(new THREE.CylinderGeometry(r,r,w,8),C3(0x26262a),[0,0,0],[0,0,Math.PI/2]);
-    wb.add(new THREE.RingGeometry(r*.6,r*.8,8),C3(tc||'#e8262b'),[sx*(w/2+.004),0,0],[0,sx*Math.PI/2,0]);
-    wb.add(new THREE.CylinderGeometry(r*.5,r*.5,w+.012,8),Gm,[0,0,0],[0,0,Math.PI/2]);
-    sp.add(wb.mesh(mat));wheels.push({st,sp,f,r})}
-  return {g,wheels,flap,rl,rings:[],wing,body};
+  const fb=new CB();fb.loft(span([[.12,0],[0,.04],[-.18,.06],[-.22,.03],[-.05,-.01]],.5),xm,()=>A);
+  return {body:b.geo(),wing:fw.geo(),flap:fb.geo()};
+}
+// octagonal tyres with the compound stripe on the sidewall
+const WHEELS=[[.84,1.78,.36,.36,1],[-.84,1.78,.36,.36,1],[.82,-1.6,.38,.44,0],[-.82,-1.6,.38,.44,0]];
+function wheelGeo([x,,r,w],tc){const b=new CB(),sx=Math.sign(x);
+  b.add(new THREE.CylinderGeometry(r,r,w,8),C3(0x26262a),[0,0,0],[0,0,Math.PI/2]);
+  b.add(new THREE.RingGeometry(r*.6,r*.8,8),C3(tc),[sx*(w/2+.004),0,0],[0,sx*Math.PI/2,0]);
+  b.add(new THREE.CylinderGeometry(r*.5,r*.5,w+.012,8),C3(0x474a52),[0,0,0],[0,0,Math.PI/2]);return b.geo()}
+function makeCar(liv,ghost,tc='#e8262b'){
+  const mat=ghost?new THREE.MeshBasicMaterial({color:ghost,transparent:true,opacity:.3,depthWrite:false}):carMat,key=[liv.a,liv.b,liv.h].join(),g=new THREE.Group();
+  let P=null;const mk=n=>{const m=new THREE.Mesh(part(key+n,()=>(P=P||carGeo(liv))[n]),mat);m.castShadow=!ghost;return m};
+  // the front wing is its own mesh so a hard hit can knock it off, and the rear flap sits on a pivot that opens with active aero
+  const body=mk('body'),wing=mk('wing'),flap=new THREE.Group();flap.position.set(0,1.06,-2.42);flap.add(mk('flap'));g.add(body,wing,flap);
+  let rl=null;if(!ghost){rl=new THREE.MeshBasicMaterial({color:0x330000});const m=new THREE.Mesh(part('light',()=>new THREE.BoxGeometry(.14,.08,.04)),rl);m.position.set(0,.5,-2.64);g.add(m)}
+  const wheels=WHEELS.map((q,i)=>{const [x,z,r,,f]=q,st=new THREE.Group(),sp=new THREE.Group(),m=new THREE.Mesh(part('wheel'+i+tc,()=>wheelGeo(q,tc)),mat);m.castShadow=!ghost;st.position.set(x,r,z);sp.add(m);st.add(sp);g.add(st);return {st,sp,f,r}});
+  return {g,wheels,flap,rl,wing,body};
 }
 
 /* ---------------- particles & rain ---------------- */
@@ -2648,9 +2651,10 @@ function updDebris(dt){for(const d of DEB){d.t+=dt;if(d.rest)continue;const o=d.
 function shards(c,x,y,z,n,cols,imp){for(let i=0;i<n;i++){const a=.05+Math.random()*.16,p=[];const v=[[0,0,0],[a,0,a*(.3+Math.random())],[a*(Math.random()-.3),a*.25,a*1.3]];p.push(...v[0],...v[1],...v[2]);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));const q=C3(cols[Math.floor(Math.random()*cols.length)]);g.setAttribute('color',new THREE.Float32BufferAttribute([q.r,q.g,q.b,q.r,q.g,q.b,q.r,q.g,q.b],3));g.computeVertexNormals();
   toss(new THREE.Mesh(g,carMat),toWorld(c,x,y,z),c.vx*.55+(Math.random()-.5)*imp*.9,1.5+Math.random()*imp*.35,c.vz*.55+(Math.random()-.5)*imp*.9,22,.02)}}
 // split every face in four so a flat panel has something to fold along
-function refine(me){if(me.userData.fine)return;me.userData.fine=1;const g=me.geometry,P=g.attributes.position.array,C=g.attributes.color.array,p=[],c=[];
-  for(let i=0;i<P.length;i+=9){const v=[0,3,6].map(k=>[P[i+k],P[i+k+1],P[i+k+2]]),m=(a,b)=>a.map((q,k)=>(q+b[k])/2),ab=m(v[0],v[1]),bc=m(v[1],v[2]),ca=m(v[2],v[0]);for(const t of[[v[0],ab,ca],[ab,v[1],bc],[ca,bc,v[2]],[ab,bc,ca]]){p.push(...t[0],...t[1],...t[2]);for(let k=0;k<3;k++)c.push(C[i],C[i+1],C[i+2])}}
-  const n=new THREE.BufferGeometry();n.setAttribute('position',new THREE.Float32BufferAttribute(p,3));n.setAttribute('color',new THREE.Float32BufferAttribute(c,3));n.computeVertexNormals();g.dispose();me.geometry=n}
+function refine(me){if(me.userData.fine)return;me.userData.fine=1;const g=me.geometry,P=g.attributes.position.array,C=g.attributes.color.array,p=new Float32Array(P.length*4),c=new Float32Array(P.length*4),V=new Float64Array(18),F=[0,3,5,3,1,4,5,4,2,3,4,5];
+  for(let i=0,o=0;i<P.length;i+=9){for(let k=0;k<9;k++)V[k]=P[i+k];for(let k=0;k<3;k++){V[9+k]=(V[k]+V[3+k])/2;V[12+k]=(V[3+k]+V[6+k])/2;V[15+k]=(V[6+k]+V[k])/2}
+    for(const f of F)for(let k=0;k<3;k++,o++){p[o]=V[f*3+k];c[o]=C[i+k]}}
+  const n=new THREE.BufferGeometry();n.setAttribute('position',new THREE.BufferAttribute(p,3));n.setAttribute('color',new THREE.BufferAttribute(c,3));n.computeVertexNormals();if(!g.userData.keep)g.dispose();me.geometry=n}
 // push bodywork in around the hit; the offset depends only on position, so joined faces stay joined
 function crumple(me,d){refine(me);const g=me.geometry,P=g.attributes.position.array,C=g.attributes.color.array;
   for(let i=0;i<P.length;i+=3){const x=P[i],y=P[i+1],z=P[i+2],r=Math.hypot(x-d.x,(y-d.y)*.7,z-d.z);if(r>d.r)continue;const cell=Math.abs(x)<.36&&y>.45&&z>-.2&&z<.95?.12:1,f=(1-r/d.r)**1.3*cell,n=hsh(Math.round(x*50),Math.round(y*50),Math.round(z*50)),q=d.k*f*(.45+n);
@@ -2658,7 +2662,7 @@ function crumple(me,d){refine(me);const g=me.geometry,P=g.attributes.position.ar
     const s=1-Math.min(.75,f*d.k*1.9)*(n>.35?1:.4);C[i]=C[i]*s+.02;C[i+1]=C[i+1]*s+.02;C[i+2]=C[i+2]*s+.025}
   g.attributes.position.needsUpdate=g.attributes.color.needsUpdate=true;g.computeVertexNormals()}
 // lift the faces a test picks out of a mesh; thrown=true sends them down the road as one piece
-function cutFaces(me,test){const g=me.geometry,P=g.attributes.position.array,C=g.attributes.color.array,p=[],c=[];
+function cutFaces(me,test){own(me);const g=me.geometry,P=g.attributes.position.array,C=g.attributes.color.array,p=[],c=[];
   for(let i=0;i<P.length;i+=9){const x=(P[i]+P[i+3]+P[i+6])/3,y=(P[i+1]+P[i+4]+P[i+7])/3,z=(P[i+2]+P[i+5]+P[i+8])/3;if((!x&&!y&&!z)||!test(x,y,z))continue;for(let k=0;k<9;k++){p.push(P[i+k]);c.push(C[i+k]);P[i+k]=0}}
   if(p.length)g.attributes.position.needsUpdate=true;return {p,c}}
 function piece(q,o){const p=q.p;for(let i=0;i<p.length;i+=3){p[i]-=o[0];p[i+1]-=o[1];p[i+2]-=o[2]}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(q.c,3));g.computeVertexNormals();const m=new THREE.Mesh(g,partMat);m.castShadow=true;return m}
