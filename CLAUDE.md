@@ -44,6 +44,15 @@ Hooks the tests use, also handy in the browser console:
 - `window.__auto = 1` lets a bot drive the player's car
 - `window.__cl = (a, b, impact) => {}` is called on every contact
 
+## Working on it
+
+- Repo: https://github.com/taylorweeks/pit-happens
+- Work on a branch and let the owner try it before merging, because `main` is live
+- The owner plays by hand and reports what looks, sounds or feels wrong. Trust that over the test numbers
+- When the owner sets a new rule, add it to this file
+- The tests have only been run on Linux so far. If one fails on a Mac, check the setup before blaming the game
+- First job: the frame rate, see "Known rough spots"
+
 ## How it works
 
 - Physics runs at a fixed 120 steps a second (`PDT`). Drawing runs as fast as the screen refreshes and blends between steps. Do not add a frame cap
