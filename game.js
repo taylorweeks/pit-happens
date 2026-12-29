@@ -1213,6 +1213,8 @@ function drawMap(){const p=pathOf(T,150,10);mapF=p.f;let z='';for(let i=0;i<T.N;
 function ghostAt(rec,t){const f=rec.frames||rec.ghost;if(!f)return null;const n=f.length/4,x=t*20,i=Math.floor(x);if(i>=n-1){const k=(n-1)*4;return [f[k],f[k+1],f[k+2],f[k+3]]}const a=i*4,b=a+4,u=x-i;let dh=f[b+2]-f[a+2];while(dh>Math.PI)dh-=2*Math.PI;while(dh<-Math.PI)dh+=2*Math.PI;return [lerp(f[a],f[b],u),lerp(f[a+1],f[b+1],u),f[a+2]+dh*u,lerp(f[a+3],f[b+3],u)]}
 function timeAtDist(rec,d){const f=rec.frames||rec.ghost;if(!f)return null;const n=f.length/4;let lo=0,hi=n-1;if(d<=f[3])return 0;if(d>=f[(n-1)*4+3])return null;while(hi-lo>1){const m=(lo+hi)>>1;if(f[m*4+3]<d)lo=m;else hi=m}const a=f[lo*4+3],b=f[hi*4+3];return (lo+(b>a?(d-a)/(b-a):0))/20}
 let hudLast={};
+// writing the same value to the page still costs a restyle, so these only write when something changed
+const setA=(e,k,v)=>{if(e['_'+k]!==v){e['_'+k]=v;e.setAttribute(k,v)}},dotAt=(e,[x,y])=>{setA(e,'cx',x.toFixed(1));setA(e,'cy',y.toFixed(1))},hide=(s,v)=>{const e=$(s);if(e.hidden!==v)e.hidden=v};
 function setTxt(id,v){if(hudLast[id]!==v){hudLast[id]=v;document.getElementById(id).textContent=v}}
 function updHUD(dt){
   setTxt('time',fmt(state==='lights'?0:state==='done'?run.done:raceT));
@@ -1221,15 +1223,15 @@ function updHUD(dt){
   const k=$('#kph');if(hudLast.kph!==kph){hudLast.kph=kph;k.firstChild.nodeValue=kph}
   setTxt('gear',state==='lights'?'N':car.vF<-.5?'R':String(g));
   const r=state==='lights'?(car.thr?.95:.3):rpm,on=Math.round((r-.42)/.58*15);
-  if(hudLast.rev!==on){hudLast.rev=on;revI.forEach((e,i)=>{e.style.background=i<on?(i<5?'#1fd26a':i<10?'#ff1e3c':'#6a4dff'):'#24342b'})}
+  revI.forEach((e,i)=>{const c=i<on?(i<5?'#1fd26a':i<10?'#ff1e3c':'#6a4dff'):'#24342b';if(e._c!==c)e.style.background=e._c=c});
   const tr=car.tire,lo=tr.opt-tr.win,hi=tr.opt+tr.win,TT=Math.round(car.T);
   setTxt('ttemp',TT+'°C');setTxt('tstate',(TT<lo?'Cold':TT>hi?'Overheating':'In window')+(W?` · ${Math.round((car.wear||0)*100)}% worn`:''));
   const col=TT<lo?'#5fb4ff':TT>hi?'#ff8a4a':'#1fd26a',grip=Math.round(clamp(car.mu,0,1)*100)+'%';
   if(hudLast.col!==col)$('#ttemp').style.color=hudLast.col=col;if(hudLast.grip!==grip)$('#tgrip').style.width=hudLast.grip=grip;
   const zone=T.aero[car.idx]&&env.wet<.6,ae=$('#aero'),cls=car.aero?'on':zone?'rdy':'';
   if(ae.className!==cls){ae.className=cls;ae.textContent=car.aero?'Aero open':zone?TCH()?'Aero ready':'Aero ready · Space':env.wet>=.6?'Aero disabled · wet':'Aero'}
-  if(mapF){const q=mapF(car.x,car.z);mapDot.setAttribute('cx',q[0]);mapDot.setAttribute('cy',q[1]);
-    for(const [el,rec] of [[mapG1,pbRec],[mapG2,refRec]]){const gh=rec&&ghostsOn&&state!=='lights'?ghostAt(rec,raceT):null;if(gh){const p=mapF(gh[0],gh[1]);el.setAttribute('cx',p[0]);el.setAttribute('cy',p[1]);el.style.display=''}else el.style.display='none'}}
+  if(mapF){dotAt(mapDot,mapF(car.x,car.z));
+    for(const [el,rec] of [[mapG1,pbRec],[mapG2,refRec]]){const gh=rec&&ghostsOn&&state!=='lights'?ghostAt(rec,raceT):null;if(gh)dotAt(el,mapF(gh[0],gh[1]));const d=gh?'':'none';if(el.style.display!==d)el.style.display=d}}
   deltaT-=dt;
   if(state==='race'&&deltaT<=0){deltaT=.1;const rec=pbRec||refRec,d=ud(run,car,T),tb=rec&&d>5?timeAtDist(rec,d):null,de=$('#delta');
     if(tb!=null){const x=raceT-tb;de.hidden=false;de.textContent=(x>=0?'+':'−')+Math.abs(x).toFixed(2)+(pbRec?'':' ref');de.style.color=x>=0?'#ff6b7d':'#29e07a'}else de.hidden=true}
@@ -1353,7 +1355,7 @@ function meHUD(dt,drv){
   sysHUD(dt,drv);document.body.classList.toggle('driving',drv);if(W.pp&&(W.me.ps>3||!drv))closePit();const b=W.me,c=b.c;let l=false,r=false;
   if(drv){car=c;updHUD(dt);dmgHUD(b);for(const o of W.bots){if(o===b||o.gone||o.ghost>0)continue;const ds=relS(o.c.s,c.s);if(Math.abs(ds)<8&&Math.abs(o.c.off-c.off)<7){if(o.c.off>c.off)r=true;else l=true}}}
   else if(msgT>0){msgT-=dt;if(msgT<=0)$('#msg').className=''}
-  $('#prL').hidden=!l;$('#prR').hidden=!r;
+  hide('#prL',!l);hide('#prR',!r);
   if(drv&&!W.Q&&state==='wrace'&&(W.radT=(W.radT||0)-dt)<=0){W.radT=1;const say=(k,t,bad)=>{const q=W.rad||(W.rad={});if(W.t-(q[k]??-99)<(k==='wing'?30:45))return false;q[k]=W.t;flash(t,bad);return true};
     if(b.ps||b.wantPit||W.t<8);else{const w=env.wet,bt=TIRES.reduce((a,t)=>grOf(t,w)>grOf(a,w)?t:a,TIRES[0]);
       if((fm()==='sc'||fm()==='vsc')&&W.laps-b.lapsDone>1&&(c.wear||0)>.25&&say('sc','Radio: cheap stop under the safety car. '+(TCH()?'Tap PIT':'P to box')));else if(b.order&&W.laps-b.lapsDone>1&&say('sg',`Radio: serve the ${b.order.k==='dt'?'drive-through':'stop-and-go'}. ${TCH()?'Tap PIT':'Press P'}`,true));else if(needTwo(b)&&W.laps-b.lapsDone<=3&&W.laps-b.lapsDone>1&&say('two','Radio: you still need a second dry compound. '+(TCH()?'Tap PIT':'P to box'),true));else if((b.wing||b.need)&&say('wing',b.wing?'Radio: front wing is gone. '+(TCH()?'Tap PIT':'P to box'):b.z.flat.some(Boolean)?'Radio: puncture. Box now':'Radio: heavy damage. '+(TCH()?'Tap PIT':'P to box'),true));else if(bt.slick!==b.tire.slick&&grOf(bt,w)>grOf(b.tire,w)*1.12&&say('wx',`Radio: ${bt.name} tires are faster now. ${TCH()?'Tap PIT':'P to box'}`));
@@ -1799,7 +1801,7 @@ function wRender(dt){
     for(const w of m.wheels){w.sp.rotation.x+=clamp(c.vF/w.r,-16,16)*dt;w.st.rotation.y=(w.f?-(c.sa||0):0)+(w.toe||0)}
     m.flap.rotation.x=lerp(m.flap.rotation.x,c.aero?-.7:0,Math.min(1,dt*10));
     if(m.rl)m.rl.color.set(env.wet>0&&(performance.now()/250|0)%2?0xff2020:0x330000);
-    if(dots&&b.dot&&W.mapF){const q=W.mapF(c.x,c.z);b.dot.setAttribute('cx',q[0]);b.dot.setAttribute('cy',q[1]);b.dot.setAttribute('r',b===W.follow?6.5:4.5)}}
+    if(dots&&b.dot&&W.mapF){dotAt(b.dot,W.mapF(c.x,c.z));setA(b.dot,'r',b===W.follow?6.5:4.5)}}
   const sh=drv?{type:'me',car:W.me}:W.shot,F=sh.car.c;if(F.rx==null)rs(F);
   const f={x:F.rx,z:F.rz,h:F.rh,v:F.v,idx:F.idx,vx:F.vx,vz:F.vz,slip:F.slip,thr:F.thr},snap=W.snap;W.snap=false;if(rp&&sh.rp===rp&&F._v){f.vx=F._v[0]*rp.sp;f.vz=F._v[1]*rp.sp}if(snap)camYaw=f.h;
   let d=f.h-camYaw;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;camYaw+=d*Math.min(1,dt*3);
@@ -1845,7 +1847,7 @@ $('#wspd').onclick=()=>{if(!W)return;W.sp=({1:2,2:4,4:8})[W.sp||1]||1;if(W.sp>2)
 $('#tP').addEventListener('pointerdown',e=>{e.preventDefault();if(W&&W.me)askPit()});
 
 // the driver's own car in a race: battery on a button, and fuel, engine and brakes to look after
-function sysHUD(dt,drv){const b=W.me,e=$('#sysr'),on=drv&&!W.Q&&!!b.cs;e.hidden=!on;if(!drv||W.Q){b.c.ers=1;return}
+function sysHUD(dt,drv){const b=W.me,e=$('#sysr'),on=drv&&!W.Q&&!!b.cs;hide('#sysr',!on);if(!drv||W.Q){b.c.ers=1;return}
   if(b.bat==null)b.bat=.8;if(state==='wrace'&&!window.__auto){const S=standings(),i=S.indexOf(b),u=S[i-1],d=S[i+1],near=u&&!u.dnf&&b.gap-u.gap<1.3||d&&!d.dnf&&d.gap-b.gap<.8;
     const p=(near||b.bat>.95&&!b.dep||b.dep&&b.bat>.6)&&b.bat>(b.dep?0:.15)&&!b.ps&&!neutral()&&(b.c.thr||0)>.8&&b.c.v>50&&Math.abs(T.lk[b.c.idx])<1/300;b.dep=p;b.bat=clamp(b.bat+(p?-dt/26:dt/95),0,1);b.c.ers=p?1.05:1}
   if(!on||(W.syT=(W.syT||0)-dt)>0)return;W.syT=.12;const S=b.cs,f=S.mg,bad=Math.max(0,1-(b.c.bf||1));
@@ -2084,7 +2086,7 @@ const Comm={on:!DB.opt.nocomm,q:[],busy:false,lastSay:0,voice:null,til:0,recent:
   words(x){let text=fillL(this.line(x.key),x.o);if(HYPE.has(x.key)){if(Math.random()<.18&&!/^(Oh|Ooh|Sparks|Bump|Here|There|Wow|Look|And|Get|Incredible|Victory|Disaster|What)/.test(text))text=pickL(OPEN)+text;else if(Math.random()<.12)text+=pickL(CLOSE)}return text},
   tick(){if(!this.on)return;const now=performance.now();let sp=false;try{sp=speechSynthesis.speaking}catch(e){}
     if(this.busy){if(now>this.til&&(!this.spoke||!sp||now>this.til+9000)){if(this.spoke&&sp)this.hush(),this.busy=true;this.done()}else return}
-    if(now>this.ended+1400)$('#wcom').classList.remove('show');
+    if(now>this.ended+1400){const C=$('#wcom').classList;if(C.contains('show'))C.remove('show')}
     this.q=this.q.filter(x=>now-x.t<(x.pri>=5?14000:x.pri>=4?8000:x.pri>=3?6000:4000));
     if(!(W.shot&&W.shot.rp))this.q=this.q.filter(x=>!/^rp/.test(x.key));
     if(W.rpPend&&!(this.q[0]&&this.q[0].pri>=5))return;const top=this.q[0],since=now-this.ended;let x=null;
