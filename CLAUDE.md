@@ -35,6 +35,7 @@ There is no pass/fail test suite. Each script plays the game at high speed and p
 | `node tests/qualifying.js` | A championship qualifying hour from start to grid |
 | `node tests/search.js` | Every circuit can be found by its real name, and no real name is shown |
 | `node tests/quality.js` | What Auto graphics picks on made-up screens and graphics cards. Every `levels` line should end in `ok` |
+| `node tests/same.js` | Proves a cleanup changed nothing: run it with and without `GF` and everything before the bar must match exactly |
 | `node tests/perf.js` | Time per physics step, and whether memory grows |
 
 To compare with an older version, set `GF`: `GF=/path/to/old/index.html node tests/pits.js monza:sun:6`. Results are random, so run anything surprising twice.
@@ -65,6 +66,7 @@ Hooks the tests use, also handy in the browser console:
 - Weather: `WX.wet` is the whole track, `c.lw` scales it for the bit of road under that car. `W.tk.seg` is how dry the racing line is, per segment, and only cars driving over it dry it
 - Tire life, weather, mistakes and breakdowns all scale with race length (`LK`, `WK`, `WQ`)
 - Progress is in local storage under `apex30v2`. Renaming that key wipes everyone's progress
+- Speed: scenery in `world` is placed once and never moves again, so anything that moves goes in `scene`. `cullFar` decides which scenery is drawn. `setRows` updates the standings in place. Searches along the track jump ahead using `T.sg`
 - Everything shares one scope, so check a new global name is not already taken. `node --check` catches it
 
 ## Rules the game follows
@@ -103,8 +105,8 @@ These were all asked for. Keep them unless told otherwise.
 
 - Wet races on tight tracks (Monaco, Zandvoort) still have more contact than others
 - When every car pits at once, very short overlaps (0.1 to 0.2 s) can still happen at the pit entry in the rain. `stuck` cars ending in 3 in `tests/pits.js` are waiting behind their teammate, which is normal
-- Small stutters in the first seconds of a race and when a car is rebuilt at a pit stop
-- The Nordschleife takes a couple of seconds to load
+- Small stutters when a car is rebuilt at a pit stop, and possibly still in the first seconds of a race
+- The Nordschleife takes a second or two to load
 - Frame rate still needs a reading on the owner's Mac. The target is a 240 Hz monitor (4.2 ms a frame). The one reading taken there showed 30 fps, possibly a cap by the browser or by battery saving. Auto graphics used to handle a cap and normal (not retina) screens wrongly; that is fixed. `__apex.hz()` in the console gives ms per screen refresh, ms per frame and the graphics level (0 is best). About 30 fps at level 0 after 30 s means a cap, not the graphics card
 - Commentary voices come from the browser, so they differ by browser. Edge has a real Afrikaans voice
 
