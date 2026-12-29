@@ -712,7 +712,7 @@ function buildWorld(circ){
     else{const h=kind==='pine'?9+rnd()*8:6+rnd()*6,w=kind==='pine'?2.2+rnd()*1.2:3+rnd()*1.8;q.identity();sc.set(w,h,w);pv.set(x,gy+h/2+1.6,z);M.compose(new THREE.Vector3(x,gy+1,z),q,new THREE.Vector3(1,2,1));trunk.setMatrixAt(n,M)}
     OBS.push(kind==='rock'?{x,z,r:s*1.1,h:gy+s*.9,inst,i:n}:{x,z,r:sc.x*.8,h:pv.y+sc.y*.6,inst,trunk,i:n});
     M.compose(pv,q,sc);inst.setMatrixAt(n,M);cc.set(th.tree[n%2]).offsetHSL(0,0,(rnd()-.5)*.06);inst.setColorAt(n,cc);n++}
-  inst.count=n;world.add(inst);if(trunk){trunk.count=n;world.add(trunk)}
+  inst.count=n;world.add(inst);if(trunk){trunk.count=n;trunk.userData.far=520;world.add(trunk)}
   const occ=OBS.filter(o=>o.big);
   const neon=[];if(kind==='city'){const bn=Math.min(1100,N),bm=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),bldMat,bn),pal=th.neon?[0x4b5468,0x39435a,0x5a5f73,0x2f3a4d]:[0xf1e3c8,0xe7b98f,0xd98c6a,0xf4efe6,0xc9d6df,0xe9c46a,0xd4a5a5,0xbfc8b8],ax=new THREE.Vector3(0,1,0);let k2=0;
     for(let i=0;i<N&&k2<bn;i+=2)for(const sd of[-1,1]){if(rnd()<.3||k2>=bn)continue;const w=10+rnd()*14,dp=10+rnd()*12,h=(8+rnd()*34)*(th.neon?1.7:1),o=sd*((sd>0?T.wOR:T.wOL)[i]+3.5+dp/2+rnd()*7),x=T.X[i]+T.nx[i]*o,z=T.Z[i]+T.nz[i]*o;
@@ -751,6 +751,8 @@ function chunkWorld(){CHUNKS=[];const moved=new Map(),M=new THREE.Matrix4(),col=
       q.computeBoundingSphere();const o=new THREE.Mesh(q,m.material);o.castShadow=m.castShadow;o.receiveShadow=m.receiveShadow;o.renderOrder=m.renderOrder;o.matrixAutoUpdate=false;world.add(o);CHUNKS.push({o,s:q.boundingSphere,far:1e9})}
     world.remove(m);g.dispose()}
   for(const o of OBS)if(o.inst&&moved.has(o.inst)){const a=moved.get(o.inst)[o.i],t=o.trunk&&moved.has(o.trunk)?moved.get(o.trunk)[o.i]:null;o.inst=a[0];o.j=t?t[1]:a[1];o.trunk=t?t[0]:o.trunk;o.i=a[1]}}
+// under 6.5 pixels to the metre nobody can see a wheel turn: draw an undamaged car as one mesh instead of seven
+function farCars(){const p=camera.position,k=innerHeight/2/Math.tan(camera.fov/114.6)/6.5;for(const b of W.bots){const m=b.m,f=Math.hypot(b.c.rx-p.x,m.g.position.y-p.y,b.c.rz-p.z)>k&&!b.wing&&!b.dents.length&&!b.z.off.some(Boolean)&&!b.z.flat.some(Boolean);m.far.visible=f;m.n.visible=!f}}
 // Hidden squares cost nothing in either pass. A square stays if the camera sees it, or if it is within reach of the shadow box around the car (212 m, see sunL.shadow.camera)
 const FRU=new THREE.Frustum(),FRM=new THREE.Matrix4();
 function cullFar(){camera.updateMatrixWorld();FRU.setFromProjectionMatrix(FRM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
@@ -941,13 +943,16 @@ function wheelGeo([x,,r,w],tc){const b=new CB(),sx=Math.sign(x);
   b.add(new THREE.RingGeometry(r*.6,r*.8,8),C3(tc),[sx*(w/2+.004),0,0],[0,sx*Math.PI/2,0]);
   b.add(new THREE.CylinderGeometry(r*.5,r*.5,w+.012,8),C3(0x474a52),[0,0,0],[0,0,Math.PI/2]);return b.geo()}
 function makeCar(liv,ghost,tc='#e8262b'){
-  const mat=ghost?new THREE.MeshBasicMaterial({color:ghost,transparent:true,opacity:.3,depthWrite:false}):carMat,key=[liv.a,liv.b,liv.h].join(),g=new THREE.Group();
+  const mat=ghost?new THREE.MeshBasicMaterial({color:ghost,transparent:true,opacity:.3,depthWrite:false}):carMat,key=[liv.a,liv.b,liv.h].join(),g=new THREE.Group(),n=new THREE.Group();g.add(n);
   let P=null;const mk=n=>{const m=new THREE.Mesh(part(key+n,()=>(P=P||carGeo(liv))[n]),mat);m.castShadow=!ghost;return m};
   // the front wing is its own mesh so a hard hit can knock it off, and the rear flap sits on a pivot that opens with active aero
-  const body=mk('body'),wing=mk('wing'),flap=new THREE.Group();flap.position.set(0,1.06,-2.42);flap.add(mk('flap'));g.add(body,wing,flap);
+  const body=mk('body'),wing=mk('wing'),flap=new THREE.Group();flap.position.set(0,1.06,-2.42);flap.add(mk('flap'));n.add(body,wing,flap);
   let rl=null;if(!ghost){rl=new THREE.MeshBasicMaterial({color:0x330000});const m=new THREE.Mesh(part('light',()=>new THREE.BoxGeometry(.14,.08,.04)),rl);m.position.set(0,.5,-2.64);g.add(m)}
-  const wheels=WHEELS.map((q,i)=>{const [x,z,r,,f]=q,st=new THREE.Group(),sp=new THREE.Group(),m=new THREE.Mesh(part('wheel'+i+tc,()=>wheelGeo(q,tc)),mat);m.castShadow=!ghost;st.position.set(x,r,z);sp.add(m);st.add(sp);g.add(st);return {st,sp,f,r}});
-  return {g,wheels,flap,rl,wing,body};
+  const wheels=WHEELS.map((q,i)=>{const [x,z,r,,f]=q,st=new THREE.Group(),sp=new THREE.Group(),m=new THREE.Mesh(part('wheel'+i+tc,()=>wheelGeo(q,tc)),mat);m.castShadow=!ghost;st.position.set(x,r,z);sp.add(m);st.add(sp);n.add(st);return {st,sp,f,r}});
+  // the same car in one piece, for when it is only a few pixels long (see farCars)
+  let far=null;if(!ghost){far=new THREE.Mesh(part(key+'far'+tc,()=>{const b=new CB(),put=(m,x,y,z)=>{const P=m.geometry.attributes.position.array;for(let i=0;i<P.length;i+=3)b.p.push(P[i]+x,P[i+1]+y,P[i+2]+z);b.c.push(...m.geometry.attributes.color.array)};
+    put(body,0,0,0);put(wing,0,0,0);put(flap.children[0],0,1.06,-2.42);WHEELS.forEach(([x,z,r],i)=>put(wheels[i].sp.children[0],x,r,z));return b.geo()}),mat);far.castShadow=true;far.visible=false;g.add(far)}
+  return {g,n,far,wheels,flap,rl,wing,body};
 }
 
 /* ---------------- particles & rain ---------------- */
@@ -1830,7 +1835,7 @@ function wRender(dt){
   if(W.me)meHUD(dt,drv);else if(!$('#prL').hidden||!$('#prR').hidden)$('#prL').hidden=$('#prR').hidden=true;
   // replays play under the commentary with no engine or tire noise, just a little air
   Snd.rp=!drv&&!!sh.rp;const [,rpm]=gearRpm(f.v);if(Snd.rp)Snd.update(4000,0,0,25,env.wet*.5,true,0);else Snd.update(state==='wlights'?(W.me&&playerInput().thr?10500:5000):4000+rpm*8000,f.thr||0,f.slip,f.v,env.wet,true,vol,dop);
-  cullFar();renderer.render(scene,camera);
+  farCars();cullFar();renderer.render(scene,camera);
 }
 $('#tower').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||!W)return;if(b.id==='gapB'){gapSel=(gapSel+1)%3;updTower();return}W.follow=W.bots[+b.dataset.b];W.auto=false;updWctl();updTower()});
 $('#wcam').onclick=()=>{if(W){W.cam=(Math.max(0,W.cam)+1)%4;W.auto=false;updWctl()}};
@@ -2670,15 +2675,15 @@ const partMat=lam({vertexColors:true,side:THREE.DoubleSide});KEEP.add(partMat);
 function tear(b,me,test,thrown,imp){const q=cutFaces(me,test),n=q.p.length/3;if(!n)return false;if(!thrown)return true;let o=[0,0,0];for(let i=0;i<q.p.length;i++)o[i%3]+=q.p[i]/n;
   const m=piece(q,o),w=new THREE.Group();w.add(m);w.rotation.y=b.c.h;toss(w,toWorld(b.c,o[0],o[1]+.1,o[2]),b.c.vx*.6+(Math.random()-.5)*imp*.5,2+Math.random()*imp*.22,b.c.vz*.6+(Math.random()-.5)*imp*.5,9,.09);return true}
 // a broken part first hangs from its last mount, shaking in the wind and scraping the road, and rips off once the speed is too much for it
-function hang(b,key,q,pv,rot,life){if(!q.p.length)return null;const o=new THREE.Group();o.add(piece(q,pv));o.position.set(...pv);o.rotation.set(...rot);b.m.g.add(o);(b.m.hang=b.m.hang||{})[key]={o,rot,life,t:Math.random()*9};return o}
-function letGo(b,key){const h=b.m.hang&&b.m.hang[key];if(!h)return false;delete b.m.hang[key];const c=b.c,p=h.o.position,x=p.x,y=p.y,z=p.z;b.m.g.remove(h.o);h.o.rotation.y+=c.h;toss(h.o,toWorld(c,x,y+.15,z),c.vx*.55+(Math.random()-.5)*5,3.5+Math.random()*4,c.vz*.55+(Math.random()-.5)*5,11,.09);shards(c,x,y,z,6,[b.liv.b,0x1b1c21],7);return true}
+function hang(b,key,q,pv,rot,life){if(!q.p.length)return null;const o=new THREE.Group();o.add(piece(q,pv));o.position.set(...pv);o.rotation.set(...rot);b.m.n.add(o);(b.m.hang=b.m.hang||{})[key]={o,rot,life,t:Math.random()*9};return o}
+function letGo(b,key){const h=b.m.hang&&b.m.hang[key];if(!h)return false;delete b.m.hang[key];const c=b.c,p=h.o.position,x=p.x,y=p.y,z=p.z;b.m.n.remove(h.o);h.o.rotation.y+=c.h;toss(h.o,toWorld(c,x,y+.15,z),c.vx*.55+(Math.random()-.5)*5,3.5+Math.random()*4,c.vz*.55+(Math.random()-.5)*5,11,.09);shards(c,x,y,z,6,[b.liv.b,0x1b1c21],7);return true}
 // what sits under the bodywork: radiators, engine, exhausts, gearbox and the front crash structure
 function innards(b){if(b.m.inn)return;const g=new CB(),pipe=C3(0xa8703c),al=C3(0x9aa1aa),dk=C3(0x121317);
   for(const s of[-1,1]){g.add(new THREE.BoxGeometry(.24,.28,1.5),dk,[s*.43,.29,-.1]);g.add(new THREE.BoxGeometry(.05,.3,.85),al,[s*.6,.31,.2],[0,s*.12,s*-.32]);for(let k=0;k<6;k++)g.add(new THREE.BoxGeometry(.06,.31,.02),C3(0x4b5058),[s*.605,.31,-.12+k*.13],[0,s*.12,s*-.32]);g.rod([s*.56,.4,-.25],[s*.3,.46,-.75],.035,al);g.rod([s*.6,.2,-.3],[s*.34,.24,-1],.03,C3(0x2c62b8));g.add(new THREE.BoxGeometry(.14,.12,.24),C3(0x2f9e58),[s*.5,.24,-.62]);
     for(let k=0;k<3;k++)g.rod([s*.16,.6,-.72-k*.17],[s*.27,.42,-.95-k*.12],.027,pipe);g.rod([s*.27,.42,-.95],[s*.1,.56,-1.85],.04,pipe)}
   g.add(new THREE.BoxGeometry(.3,.36,.72),C3(0x3d4149),[0,.46,-.88]);g.add(new THREE.BoxGeometry(.2,.08,.6),al,[0,.68,-.88]);g.add(new THREE.BoxGeometry(.2,.26,.7),C3(0x2a2c32),[0,.36,-1.6]);g.rod([0,.74,-.45],[0,.7,-1.1],.06,dk);
   g.add(new THREE.BoxGeometry(.2,.15,.12),C3(0xb9a04a),[0,.27,2.02]);
-  const m=g.mesh(carMat);b.m.inn=m;b.m.g.add(m)}
+  const m=g.mesh(carMat);b.m.inn=m;b.m.n.add(m)}
 // scrapes: long streaks of bare carbon and of the other car's paint, or the wall's concrete
 function scuff(b,d,live){if(live){(b.scuffs=b.scuffs||[]).push(d);if(b.scuffs.length>12)b.scuffs.shift()}const o=C3(d.col);
   for(const me of[b.m.body,b.m.wing]){refine(me);const P=me.geometry.attributes.position.array,C=me.geometry.attributes.color.array;let hit=false;
@@ -2687,8 +2692,8 @@ function scuff(b,d,live){if(live){(b.scuffs=b.scuffs||[]).push(d);if(b.scuffs.le
 const _scC=C3(0x2a2b30);
 function grime(b,col){const me=b.m.body,q=C3(col);refine(me);const p2=me.geometry.attributes.position.array,c2=me.geometry.attributes.color.array;for(let i=0;i<p2.length;i+=3){const k=clamp((.62-p2[i+1])/.5,0,1)*hsh(Math.round(p2[i]*22),Math.round(p2[i+1]*22),Math.round(p2[i+2]*14))*.34;c2[i]=lerp(c2[i],q.r,k);c2[i+1]=lerp(c2[i+1],q.g,k);c2[i+2]=lerp(c2[i+2],q.b,k)}me.geometry.attributes.color.needsUpdate=true}
 const inRW=(x,y,z)=>z<-2&&y>.4,inNose=(x,y,z)=>z>2.05;
-function loseWheel(b,i,imp){const z=b.z,w=b.m.wheels[i];if(z.off[i])return;z.off[i]=1;const c=b.c,p=w.st.position;b.m.g.remove(w.st);const o=new THREE.Group();o.add(w.st);w.st.position.set(0,0,0);w.st.rotation.set(0,0,0);o.rotation.y=c.h;o.rotation.order='YXZ';
-  const sd=Math.sign(p.x);{const k=new CB(),d=C3(0x2b2d33);k.add(new THREE.CylinderGeometry(.17,.17,.05,10),C3(0xff6a24),[p.x-sd*.12,p.y-.02,p.z],[0,0,Math.PI/2]);k.add(new THREE.BoxGeometry(.1,.26,.12),d,[p.x-sd*.18,p.y,p.z]);k.rod([p.x-sd*.16,p.y+.08,p.z],[p.x+sd*.14,p.y-.24,p.z-.18],.018,d);b.m.g.add(k.mesh(carMat))}toss(o,toWorld(c,p.x+sd*.3,p.y+.2,p.z),c.vx*.85+Math.cos(c.h)*sd*4,3+Math.random()*4,c.vz*.85-Math.sin(c.h)*sd*4,0,w.r,true);shards(c,p.x,.4,p.z,8,[0x1b1c21,0x474a52],imp);Comm.say('wheel',{a:sur(b)},4)}
+function loseWheel(b,i,imp){const z=b.z,w=b.m.wheels[i];if(z.off[i])return;z.off[i]=1;const c=b.c,p=w.st.position;b.m.n.remove(w.st);const o=new THREE.Group();o.add(w.st);w.st.position.set(0,0,0);w.st.rotation.set(0,0,0);o.rotation.y=c.h;o.rotation.order='YXZ';
+  const sd=Math.sign(p.x);{const k=new CB(),d=C3(0x2b2d33);k.add(new THREE.CylinderGeometry(.17,.17,.05,10),C3(0xff6a24),[p.x-sd*.12,p.y-.02,p.z],[0,0,Math.PI/2]);k.add(new THREE.BoxGeometry(.1,.26,.12),d,[p.x-sd*.18,p.y,p.z]);k.rod([p.x-sd*.16,p.y+.08,p.z],[p.x+sd*.14,p.y-.24,p.z-.18],.018,d);b.m.n.add(k.mesh(carMat))}toss(o,toWorld(c,p.x+sd*.3,p.y+.2,p.z),c.vx*.85+Math.cos(c.h)*sd*4,3+Math.random()*4,c.vz*.85-Math.sin(c.h)*sd*4,0,w.r,true);shards(c,p.x,.4,p.z,8,[0x1b1c21,0x474a52],imp);Comm.say('wheel',{a:sur(b)},4)}
 function dent(b,d,live){b.dents.push(d);if(b.dents.length>14)b.dents.shift();crumple(b.m.body,d);if(live&&b.m.wing.visible)crumple(b.m.wing,d)}
 // one impact at world x,z, pushing along nx,nz into this car
 function hurt(b,x,z,nx,nz,raw,col=0xb9bec6){const S=DMG[sel.dmg]||DMG.full;if(!S[1]||b.gone)return;const imp=raw*S[1]*(W&&W.bots.length>2&&W.t-W.goT<45?.72:1);if(imp<1)return;
