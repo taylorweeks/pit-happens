@@ -1079,7 +1079,7 @@ $('#menu').addEventListener('click',e=>{
 setInterval(()=>{if(state==='menu'&&today()!==DAY)location.reload();const e=$('#cd');if(e)e.textContent=countdown()},1000);
 
 /* ---------------- race flow ---------------- */
-function showMenu(){LK=WK=1;WQ=.1;if(paused)pauseGame(false);engClose();state='menu';closePit();$('#gridp').hidden=true;$('#prL').hidden=$('#prR').hidden=true;$('#msg').className='';document.body.classList.remove('racing','driving');$('#sysr').hidden=true;Comm.stop();WX.dyn=false;env=WEATHER[sel.weather];applyWeather(sel.weather);$('#whud').hidden=true;$('#wres').hidden=true;$('#lights').hidden=true;clearBots();W=null;if(carMdl)carMdl.g.visible=true;$('#menu').hidden=false;$('#hud').hidden=true;$('#res').hidden=true;$('#touch').hidden=true;car=poleCar();run=newRun();placeVisual();renderMenu()}
+function showMenu(){LK=WK=1;WQ=.1;if(paused)pauseGame(false);engClose();state='menu';closePit();$('#gridp').hidden=true;$('#prL').hidden=$('#prR').hidden=true;$('#msg').className='';document.body.classList.remove('racing','driving');$('#sysr').hidden=true;Comm.stop();WX.dyn=false;env=WEATHER[sel.weather];applyWeather(sel.weather);$('#whud').hidden=true;$('#wres').hidden=true;$('#lights').hidden=true;clearBots();W=null;if(carMdl)carMdl.g.visible=true;$('#menu').hidden=false;$('#hud').hidden=true;$('#res').hidden=true;$('#touch').hidden=true;champSel();loadSelection()}
 function startRace(){
   clearSkids();document.body.classList.remove('racing');
   Snd.init();if(Snd.ctx&&Snd.ctx.state==='suspended')Snd.ctx.resume();
@@ -1241,7 +1241,7 @@ const DRV='Max Throttle,Gus Guzzler,Rhoda Raige,Otto Pilot,Miles Ahead,Axel Grin
 const CAMN=['TV camera','Chase','Onboard','Helicopter'],TYPES=['tv','chase','onboard','heli'];
 let W=null,botMdls=[];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-function clearBots(){clearDebris();if(scMdl)scMdl.g.visible=false;$('#fedge').className='';panelMats.forEach(p=>p.color.set(0x1fd26a));$('#rc').innerHTML='';hudLast.dm=null;botMdls.forEach(m=>{scene.remove(m.g);disposeTree(m.g)});botMdls=[]}
+function clearBots(){if(W&&W.shot)dropReplay(W.shot);if(W&&W.tk&&W.tk.mesh){world.remove(W.tk.mesh);disposeTree(W.tk.mesh)}clearDebris();if(scMdl)scMdl.g.visible=false;$('#fedge').className='';panelMats.forEach(p=>p.color.set(0x1fd26a));$('#rc').innerHTML='';hudLast.dm=null;botMdls.forEach(m=>{scene.remove(m.g);disposeTree(m.g)});botMdls=[]}
 /* ---- race the grid yourself: single race or championship ---- */
 const DIFF={easy:['Rookie',.76],pro:['Pro',.86],ace:['Legend',.94]},PTS=[25,18,15,12,10,8,6,4,2,1];
 const cleanName=v=>(v||'').replace(/[^\p{L}\p{N} .-]/gu,'').trim().slice(0,14)||'Rookie';
@@ -1310,7 +1310,7 @@ function qTower(){const Q=W.Q,S=[...qSort(Q.alive),...Q.out],n=W.bots.length,cut
   const R=[towerHd('Q'+Q.k,left>0?clock(left):'Flag'),...S.map((b,i)=>towerRow(b,i,(b.me?'f':'')+(i>=Q.alive.length?' out':''),i===0&&a,'',i>=Q.alive.length&&Q.alive.length?'Out':b.best?i&&Q.alive.length?'+'+(b.best-a).toFixed(3):fmt(b.best):'–'))];if(cut&&cut<S.length)R.splice(cut+1,0,['<div class="qcut">Drop zone</div>','','']);setRows(tw,R)}
 function qCap(){if(!W.Q.alive.length||!W.Q.alive.includes(W.me)){$('#wcap').innerHTML='<span>Qualifying is over</span>';return}const Q=W.Q,b=W.me,S=qSort(Q.alive),i=S.indexOf(b),cut=Q.k<3?qKeep(W.bots.length)[Q.k-1]:0,sf=cut?S[cut-1]:S[0],tg=cut?i<cut&&S[cut]&&S[cut].best?`Drop zone at ${fmt(S[cut].best)}`:sf&&sf.best?`To beat ${fmt(sf.best)}`:'No times yet':i>0&&S[0].best?`Pole is ${fmt(S[0].best)}`:'No times yet';
   $('#wcap').innerHTML=`<span class="pos">P${i+1}</span><span class="gp"><div><i>Best</i> ${qFmt(b.best)}</div><div>${tg}</div></span><span class="pt">${b.lapsDone<0?'Build-up lap':b.noLap?'Lap deleted':'Lap '+fmt(W.t-b.lapStart).replace(/\d\d$/,'')}</span>`}
-function againRace(){if(state==='wdone'&&$('#wres').hidden)return showClass();if(W&&W.champ&&W.awarded){if(DB.season.round>=rounds())newSeason();champSel();showMenu();loadSelection()}startWatch()}
+function againRace(){if(state==='wdone'&&$('#wres').hidden)return showClass();if(W&&W.champ&&W.awarded){if(DB.season.round>=rounds())newSeason();showMenu()}startWatch()}
 function recTire(){return chooseTire(myCar())}
 function tireBtns(cur,rec){return TIRES.map((t,i)=>`<button data-p="${t.id}" style="--tc:${t.col}" aria-pressed="${t.id===cur}">${ringSvg(t.col,t.id)}<b>${t.id==='I'?'Inter':t.name}</b><small>${t.id===rec?'Suggested':`~${Math.max(1,Math.round(t.life*LK/W.lapEst))} laps`}</small><kbd>${i+1}</kbd></button>`).join('')}
 function askPit(){if(W.Q)return qGarage();const b=myCar();if(b&&b.order&&!b.ps&&!b.wantPit&&b.fin==null&&!b.dnf&&state==='wrace'){if(neutral()){flash('Penalties cannot be served under a safety car',true);if(E)engSay('We cannot serve it under the safety car.',2)}else{b.next=b.tire;b.wantPit='me';flash(`Serving the ${b.order.k==='dt'?'drive-through':'stop-and-go'} this lap`);if(E)engSay('Box this lap to serve the penalty.',1);updCap();return}}
@@ -1506,7 +1506,7 @@ function botAI(b,cap){
   if(cau){const q=flagCap(b);if(q&&(!cp||q<cp))cp=q}
   const inp=aiInput(c,T,env,cp,null,sk,ln-loJ,Math.abs(ln-loJ));b.vp=inp.vp;
   // some launches are perfect, some bog down
-  if(b.launch==null){const r=Math.random();b.launch=r<.09?.38+Math.random()*.2:r<.3?.8:.92+Math.random()*.08;if(b.launch<.6&&standings().indexOf(b)<8)setTimeout(()=>W&&!seen('bog',20)&&Comm.say('bog',{a:sur(b)},4),900)}
+  if(b.launch==null){const r=Math.random();b.launch=r<.09?.38+Math.random()*.2:r<.3?.8:.92+Math.random()*.08;if(b.launch<.6&&standings().indexOf(b)<8){const w=W;setTimeout(()=>W===w&&!seen('bog',20)&&Comm.say('bog',{a:sur(b)},4),900)}}
   if(gt<b.react+1.5)inp.thr*=b.launch;
   c.lockT=b.err&&b.err.k==='lock'&&inp.brk>.2?1:0;return inp;
 }
@@ -1625,7 +1625,7 @@ function wStep(){
   if(state==='wrace'){if(W.Q)qTick();else{stewards(PDT);raceCtl(PDT)}}
   if(W.n%4===0)recStep();
   if(W.n++%2===0)for(const b of W.bots)if(!b.gone&&Math.hypot(b.c.x-camera.position.x,b.c.z-camera.position.z)<140)emitFor(b.c);
-  if(state==='wrace'&&(W.leaderDone!=null||!W.Q&&W.bots.every(b=>b.dnf))){const live=W.bots.filter(b=>!b.dnf&&b.fin==null);if(!live.length||W.t-W.leaderDone>100){state='wdone';setTimeout(()=>{if(state==='wdone'&&W)showClass()},2500)}}
+  if(state==='wrace'&&(W.leaderDone!=null||!W.Q&&W.bots.every(b=>b.dnf))){const live=W.bots.filter(b=>!b.dnf&&b.fin==null);if(!live.length||W.t-W.leaderDone>Math.max(100,W.L0*1.6)){state='wdone';setTimeout(()=>{if(state==='wdone'&&W)showClass()},2500)}}
 }
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 // the tower alternates between the gap to the leader and the gap to the car in front; tapping its label holds one
@@ -1648,7 +1648,7 @@ function resTab(k){$('#wseg').innerHTML=[['res','Results'],['st','Stats'],['ch',
 $('#wseg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)resTab(b.dataset.r)});
 const seeCol=l=>{const L=h=>((h>>16)*.3+(h>>8&255)*.59+(h&255)*.11);return hex(L(l.a)>70?l.a:L(l.b)>70?l.b:0xffffff)};
 function raceStats(S){const stops=W.stopL||[],me=W.me||W.eng,clean=b=>(b.lapL||[]).filter(l=>!l.p),avg=b=>{const L=clean(b);return L.length?L.reduce((a,l)=>a+l.t,0)/L.length:null},gain=b=>b.dnf?0:b.grid-(S.indexOf(b)+1),kmh=b=>Math.round((b.vmax||0)*3.6),mx=(f,L=S)=>L.reduce((a,b)=>f(b)>f(a)?b:a,L[0]),sg=v=>v>0?'+'+v:v<0?'−'+-v:'0',pl=(n,w)=>`${n} ${w}${n===1?'':w==='pass'?'es':'s'}`;
-  const tires=b=>{const L=stops.filter(x=>x.b===b);return (L.length?[L[0].f,...L.map(x=>x.t)]:[b.tire]).map(t=>`<i class="tl" style="border-color:${t.col}">${t.id}</i>`).join(' ')};let h='';
+  const tires=b=>{const L=stops.filter(x=>x.b===b);const q=L.length?[L[0].f,...L.map(x=>x.t)]:[];if(q[q.length-1]!==b.tire)q.push(b.tire);return q.map(t=>`<i class="tl" style="border-color:${t.col}">${t.id}</i>`).join(' ')};let h='';
   if(me){const st=stops.filter(x=>x.b===me),a=avg(me),i=S.indexOf(me);
     h+=`<h3>${W.eng?me.name:'Your race'}</h3><div class="sg">`+[[me.dnf?'Out':'P'+(i+1),`from P${me.grid}`],[sg(gain(me)),'places gained'],[me.ov||0,`${(me.ov||0)===1?'pass':'passes'} made, ${me.lost||0} lost`],[me.best?fmt(me.best):'–',me.best&&W.fastest?(W.fastest.b===me?'best lap, fastest of all':`best lap, +${(me.best-W.fastest.t).toFixed(3)}`):'best lap'],[a?fmt(a):'–','average clean lap'],[kmh(me),'km/h top speed'],[me.led||0,(me.led||0)===1?'lap led':'laps led'],[st.length,st.length?`${st.length===1?'stop':'stops'}, ${st.reduce((q,x)=>q+x.s,0).toFixed(1)} s still`:'stops'],[me.hitN||0,(me.hitN||0)===1?'contact':'contacts'],[(me.penT||0)+' s','penalties']].map(([v,l])=>`<div><b>${v}</b>${l}</div>`).join('')+`</div><p>Tires used: ${tires(me)}</p>`}
   const run=S.filter(b=>!b.dnf),dod=mx(b=>(b.dnf?-99:0)+gain(b)*1.4+(b.ov||0)*.8+(b===S[0]?5:S.indexOf(b)<3?2.5:0)+(W.fastest&&W.fastest.b===b?2:0)-(b.penT||0)*.3-(b.hitN||0)*.5),fs=stops.length?stops.reduce((a,x)=>x.s<a.s?x:a):null,cl=run.length?mx(gain,run):S[0],ov=mx(b=>b.ov||0),tp=mx(kmh),ld=mx(b=>b.led||0),sm=run.filter(b=>clean(b).length>2).map(b=>{const m=avg(b);return [b,Math.sqrt(clean(b).reduce((a,l)=>a+(l.t-m)**2,0)/clean(b).length)]}).sort((a,b)=>a[1]-b[1])[0];
@@ -1708,7 +1708,7 @@ function tvOr(type,car,min,max){const k=camFor(car.c);if(k)return setShot('tv',c
 function bestVisCam(c){let best=null,br=1e9;for(const k of W.cams){const r=relS(k.s,c.s);if(r<-80||r>300)continue;const sc=Math.abs(r-40);if(sc<br&&visC(k,c)){br=sc;best=k}}return best}
 const CAML={tv:'TV camera',chase:'Chase',onboard:'Onboard',heli:'Helicopter',rear:'Rear onboard'};
 /* ---------------- replays: the last 16 seconds of every car, played back slowly from the best camera ---------------- */
-function recStep(){if(W.eng||W.me||W.sp>1||state!=='wrace')return;const R=W.rec||(W.rec=[]),n=W.bots.length,o=R.length>=480?R.shift():{t:0,a:new Float32Array(n*4)};o.t=W.t;for(let i=0;i<n;i++){const c=W.bots[i].c;o.a[i*4]=c.x;o.a[i*4+1]=c.z;o.a[i*4+2]=c.h;o.a[i*4+3]=c.idx}R.push(o)}
+function recStep(){if(W.sp>1)W.rec=null;if(W.eng||W.me||W.sp>1||state!=='wrace')return;const R=W.rec||(W.rec=[]),n=W.bots.length,o=R.length>=480?R.shift():{t:0,a:new Float32Array(n*4)};o.t=W.t;for(let i=0;i<n;i++){const c=W.bots[i].c;o.a[i*4]=c.x;o.a[i*4+1]=c.z;o.a[i*4+2]=c.h;o.a[i*4+3]=c.idx}R.push(o)}
 function noteEv(k,a,b,pr){if(W.eng||W.me||W.shot&&W.shot.rp)return;const e=W.ev;if(e&&W.t-e.t<9&&e.pr>=pr)return;W.ev={k,a,b,pr,t:W.t}}
 function rpAt(b,t,R=W.rec){const i=W.bots.indexOf(b);if(!R||!R.length||t<R[0].t)return null;let k=Math.min(R.length-2,Math.floor((t-R[0].t)/(PDT*4)));k=Math.max(0,k);while(k<R.length-2&&R[k+1].t<t)k++;while(k>0&&R[k].t>t)k--;
   const p=R[k],q=R[k+1]||p,dt=q.t-p.t,u=dt>0?clamp((t-p.t)/dt,0,1):0,A=p.a,Z=q.a,j=i*4,vx=dt?(Z[j]-A[j])/dt:0,vz=dt?(Z[j+1]-A[j+1])/dt:0;let dh=Z[j+2]-A[j+2];while(dh>Math.PI)dh-=6.28319;while(dh<-Math.PI)dh+=6.28319;
@@ -1725,7 +1725,8 @@ function rpPose(b,rp){const q=rpAt(b,rp.t,rp.rec),c=b.c;if(!q)return false;c.rx=
 function stepReplay(rp){if(rp.bail||rp.t>=rp.max||rp.t>=rp.end&&!(Comm.on&&(W.sp||1)<=2&&(Comm.busy||Comm.q.some(x=>/^rp/.test(x.key)))))wipe(endReplay)}
 // a replay is on its way: small talk waits and the expert saves his point for it
 const rpDue=()=>{const e=W&&W.ev,d=e?W.t-e.t:99;return !!e&&!W.eng&&!W.me&&W.auto&&(W.sp||1)<=1&&d<9&&W.rt-(W.rpT??-99)>(e.k==='hit'?22:42)-4};
-function endReplay(){const sh=W&&W.shot,rp=sh&&sh.rp;if(!rp)return;rp.cl.forEach(([b,m])=>{scene.remove(m.g);disposeTree(m.g);b.m.g.visible=!b.gone});hideDebris(false);sh.rp=null;W.rpT=W.rt;W.story=pickStory();tvOr('tv',W.story.car,6,16);updCap()}
+function dropReplay(sh){if(!sh.rp)return;sh.rp.cl.forEach(([b,m])=>{scene.remove(m.g);disposeTree(m.g);b.m.g.visible=!b.gone});hideDebris(false);sh.rp=null;W.rpT=W.rt}
+function endReplay(){if(!W||!W.shot.rp)return;dropReplay(W.shot);W.story=pickStory();tvOr('tv',W.story.car,6,16);updCap()}
 let wipeT=0;function wipe(fn){if(wipeT)return;const w=W,e=$('#wipe');e.classList.remove('go');void e.offsetWidth;e.classList.add('go');wipeT=setTimeout(()=>{wipeT=0;if(W===w&&state[0]==='w')fn()},270);setTimeout(()=>e.classList.remove('go'),700)}
 /* ---------------- the camera above the driver's head, and the graphics F1 lays over the halo ---------------- */
 const TUP=new THREE.Vector3();
@@ -1752,24 +1753,24 @@ function pickStory(){
   if(bi>0&&(W.sinceLeader<2||bs>2.6)){W.sinceLeader++;return {type:'battle',car:S[bi],other:S[bi-1],t0:W.rt,len}}
   W.sinceLeader=0;
   if(Math.random()<.22&&S.length>3)return {type:'runner',car:S[1+Math.floor(Math.random()*(S.length-1))],t0:W.rt,len};
-  return {type:'leader',car:S[0],t0:W.rt,len};
+  return {type:W.leaderDone==null?'leader':'runner',car:S[0],t0:W.rt,len};
 }
 function director(dt){
   W.rt+=dt;
   const sh=W.shot,age=W.rt-sh.t0;
   if(W.follow.gone)W.follow=standings().find(b=>!b.gone)||W.follow;
-  if(!W.auto){const want=TYPES[Math.max(0,W.cam)];
+  if(!W.auto){dropReplay(sh);const want=TYPES[Math.max(0,W.cam)];
     const mk=()=>{const k=camFor(W.follow.c)||bestVisCam(W.follow.c);if(k)setShot('tv',W.follow,k,0,1e9);else{setShot('chase',W.follow,null,0,1e9);W.cam=0}};
     if(sh.car!==W.follow||(sh.type!==want&&!(want==='tv'&&sh.type==='chase'&&age<3))){if(want==='tv')mk();else setShot(want,W.follow,null,0,1e9)}
     else if(want==='tv'&&((sh.type==='chase'&&age>=3)||(sh.type==='tv'&&tvDone(sh,age,true))))mk();
     return}
   if(sh.rp){if(state!=='wrace')endReplay();else stepReplay(sh.rp);return}
   if(!W.eng&&!W.me&&!W.finC&&W.leaderDone==null&&state==='wrace'){const l=running()[0];if(l&&W.laps*T.L-l.prog<330&&l.lapsDone>=0){W.finC=1;W.story={type:'leader',car:l,t0:W.rt,len:14};W.gridCam.y=11+T.E(W.gridCam.x,W.gridCam.z);setShot('tv',l,W.gridCam,7,14);return}}
-  const inc=W.incident;
+  const inc=W.incident,pe=W.pitEvent;for(const e of[inc,pe])if(e&&W.rt-e.t>12)e.done=true;
   if(inc&&!inc.done&&W.eng&&inc.a!==W.eng&&inc.b!==W.eng&&!W.eng.dnf&&W.eng.fin==null)inc.done=true;
   if(inc&&!inc.done&&W.eng&&inc.b===W.eng){inc.b=inc.a;inc.a=W.eng}
   if(inc&&!inc.done&&age>2.6){inc.done=true;W.story={type:'incident',car:inc.a,other:inc.b,t0:W.rt,len:7};{const k=bestVisCam(inc.a.c);if(k)setShot('tv',inc.a,k,5,12);else setShot('chase',inc.a,null,5,7)}return}
-  const pe=W.pitEvent;if(pe&&W.eng&&pe.b!==W.eng&&W.eng.fin==null&&!W.eng.dnf)pe.done=true;if(pe&&!pe.done&&age>4&&!pe.b.gone){pe.done=true;W.story={type:'pit',car:pe.b,t0:W.rt,len:14};tvOr('tv',pe.b,8,16);return}
+  if(pe&&W.eng&&pe.b!==W.eng&&W.eng.fin==null&&!W.eng.dnf)pe.done=true;if(pe&&!pe.done&&age>4&&!pe.b.gone){pe.done=true;W.story={type:'pit',car:pe.b,t0:W.rt,len:14};tvOr('tv',pe.b,8,16);return}
   let cut=sh.car.gone||(sh.car.dnf&&age>5);
   if(!cut)cut=sh.type==='tv'?tvDone(sh,age):age>=sh.max;
   if(!cut&&!(age>4&&W.ev&&W.ev.k==='hit'&&W.t-W.ev.t>4.5))return;
@@ -1815,7 +1816,7 @@ function wRender(dt){
     look.copy(W.lk);camera.fov=W.fov;
     // if something gets in the way, cut to a camera that can see the car
     if(rp)sh.blk=0;else if((W.vT=(W.vT||0)-dt)<=0){W.vT=.2;sh.blk=!visible(bc,f.x,f.z)}
-    if(sh.blk){sh.bt=(sh.bt||0)+dt;if(sh.bt>.6&&W.rt-sh.t0>2.6){const k=bestVisCam(F);if(k&&k!==bc)setShot('tv',sh.car,k,4,18);else setShot('chase',sh.car,null,5,8)}}else sh.bt=0}
+    if(sh.blk){sh.bt=(sh.bt||0)+dt;if(sh.bt>.6&&W.rt-sh.t0>2.6){const k=bestVisCam(F);if(k&&k!==bc)setShot('tv',sh.car,k,4,18);else{setShot('chase',sh.car,null,5,8);if(!W.auto)W.cam=0}}}else sh.bt=0}
   else if(sh.type==='heli'){const i=f.idx;const hb=T.street?26:62,hs=T.street?14:40;v3.set(f.x-T.tx[i]*hb+T.nx[i]*hs,(T.street?92:74)+E(f.x,f.z),f.z-T.tz[i]*hb+T.nz[i]*hs);if(snap){camera.position.copy(v3);W.lk.set(f.x,E(f.x,f.z),f.z)}else{camera.position.lerp(v3,Math.min(1,dt*1.4));const l=W.lk;l.x+=f.vx*dt;l.z+=f.vz*dt;l.lerp(v3.set(f.x,E(f.x,f.z),f.z),Math.min(1,dt*3))}look.copy(W.lk);camera.fov=30}
   else if(sh.type==='onboard')tCam(F,f.x,f.z,f.h,sp);
   else if(sh.type==='rear'){const s1=Math.sin(f.h),c1=Math.cos(f.h);camera.position.set(f.x-s1*.2,E(f.x,f.z)+1.62,f.z-c1*.2);look.set(f.x-s1*30,E(f.x-s1*30,f.z-c1*30)+.7,f.z-c1*30);camera.fov=50}
@@ -1935,8 +1936,6 @@ const LINES={
  final:['Final lap! {a} leads, can anybody stop them?','One lap to go, and {a} is in command!',"It's the last lap! {a} just has to bring it home!",'Last time around! {a} with one lap to go!','One more lap! Can {a} hold on?','Here we go, the last lap, and {a} leads!','Final tour of {track}! {a} out in front!'],
  win:['{a} wins it! What a drive! {b} second, {c} third!',"And it's {a} who takes the chequered flag! Sensational! {b} and {c} complete the podium.",'Victory for {a}! Absolutely superb! {b} and {c} join them on the podium.','{a} takes the chequered flag! What a performance! {b} second and {c} third.','There it is! {a} wins at {track}! {b} and {c} make up the top three.','{a} is the winner! Magnificent! {b} runner-up, {c} completes the podium.','Chequered flag, and {a} wins! A brilliant drive! {b} and {c} on the podium.','{a} crosses the line to win! {b} second, {c} third. What a race!'],
  onboard:["Let's jump onboard with {a}.",'Onboard now with {a}. Look at that speed.','Here is the view from the cockpit of {a}.','Riding along with {a} now.','Onboard with {a}. Just look at the commitment.','The onboard camera with {a}, flat out.','Let us sit in with {a} for a moment.','Hop aboard with {a}, what a ride.'],
- rear:['The rear camera on {a}, and look who is right behind!','Looking back from {a}, and the pressure is enormous.','Rear view from {a}, they have company.','{a} has a car glued to the gearbox.'],
- heli:['A beautiful view of {track} from the helicopter.','The view from above, the field spread out around {track}.','From the helicopter, you can see how close this is.','Lovely aerial shot of the action.','The helicopter picks them up.'],
  leader:["Let's check in on the leader, {a}, {g} seconds clear.",'{a} leading the way, and looking very comfortable.','Out in front, it is {a}. The gap is {g} seconds.','{a} in a world of their own at the front.','Up front, {a} just keeps reeling off the laps.','The race leader {a}, metronomic, {g} seconds clear.','{a} leads, and it looks effortless.','Here is the leader, {a}, {g} seconds up the road.'],
  fGap:['{a} leads, {b} is {g} seconds back in second.','The gap at the front is {g} seconds. {b} needs to find something special to catch {a}.','{a} has been faultless so far, {g} seconds clear of {b}.','{b} is chipping away. {g} seconds to {a} now.','Can {b} close the {g} second gap to {a}? Time will tell.'],
  fTop:['The top three: {a}, {b}, {c}.','Running order at the front: {a} leads {b} and {c}.','So it is {a}, then {b}, then {c} at the sharp end.','{a}, {b} and {c} occupy the podium places at the moment.'],
@@ -1954,10 +1953,7 @@ const LINES={
  rainHeavy:["It's absolutely bucketing down now!",'That is heavy rain! Visibility is terrible!','Torrential now! Full wets might be the tyre.','The spray is enormous. This is proper wet weather racing.','It is lashing down at {track}!'],
  rainStop:['The rain has stopped. The track will start to dry.','No more rain falling. Now we wait for the dry line.','Brighter skies now, the rain has eased off.','It has stopped raining! Strategy time again.'],
  drying:["There's a dry line appearing. Who'll be brave enough to go for slicks?",'The track is drying fast. Slicks are going to be the tyre soon.','A dry line is forming. Time to think about slick tyres.','Drying out nicely now. The first to switch to slicks could win this.'],
- forecast:['There is rain on the radar, and it might be heading our way.','Every pit wall is staring at the radar. There is a cell out there.','Keep an eye on that radar. Something is building.','Rain about on the radar. Whether it hits us is the question.','The sky looks innocent, the radar does not.','Teams have spotted rain on the radar. Strategy could decide this one.'],
  aero:['{a} has the active aero open, closing fast on {b}!','Low drag mode for {a}, reeling in {b} down the straight!','Here comes {a} with the aero open! {b} is a sitting duck!','{a} gets the tow and the aero, flying up behind {b}!','The slipstream is working for {a}, closing on {b}!','{a} in the slipstream of {b}, here comes the move!'],
- wear:['{a} is struggling on worn tyres now.','The tyres are going off on the car of {a}.','{a} is sliding around, those tyres are finished.','{a} needs to pit soon, the rubber is gone.'],
- tyre:['{a} is struggling with tyre temperatures on the {t}s.','Those {t}s are not working for {a} right now.']
 };
 // extra material for the lead commentator
 const MORE={
@@ -1979,7 +1975,6 @@ const MORE={
  win:['{a} has done it! Winner at {track}! {b} second, {c} third!','The flag falls, and it falls for {a}! {b} and {c} will join the party on the podium!','Give that driver the trophy! {a} wins, with {b} and {c} in pursuit to the very end!'],
  out:['{a} will take no further part. A long walk back.','And that is the end of the road for {a}.','{a} is out, and the marshals are on their way.'],
  onboard:['Sit tight. This is what {a} sees at full speed.','Watch the hands, watch the throttle. This is {a}.','On board with {a}, and there is nowhere to hide up here.','This is the office of {a}. Bit of a rush job today.','Look how much the car is moving underneath {a}.'],
- heli:['Up in the helicopter now, and what a sight {track} is.','You only appreciate the speed from up here.','The eye in the sky gives us the bigger picture.'],
  leader:['{a} is not hanging about at the front. {g} seconds the advantage.','Clean air, clear track, happy driver. {a} leads.','{a} has made this look like a Sunday drive so far.','Nobody has laid a glove on {a} yet. {g} seconds clear.'],
  pitIn:['{a} commits to the pit lane. The crew are ready.','Down comes the speed, on goes the limiter. {a} is in.','And that is {a} in for service.','{a} blinks first and heads for the pits!'],
  pitOut:['{t} seconds! Textbook. {a} is on the {y}.','Four wheels, {t} seconds, job done. {a} rejoins.','Up on the jacks, down again, gone. {t} seconds for {a}.'],
@@ -2034,7 +2029,6 @@ const EXP={
  fMover:['For me that is the drive of the day so far.','Quietly brilliant. No fuss. I like him.'],
  fTyre:['You can nurse them, but you cannot fix them.','When they go, they go all at once. Like my first bakkie.'],
  fPlan:['Ja, that makes sense to me. You stop when the tyre tells you, not when the computer does.','I would go one lap earlier. But I am always hungry.','They will not tell you that, hey, but look at the lap times.','Maybe they are bluffing. I would be bluffing.'],
- forecast:['I would not like to be the one making that decision.','Radar is a guess with nice colours, hey.'],
  mech:['Nothing he could do. Absolutely gutting, man.','You hear the note change, and you just know. Ag shame.'],
  pen:['Harsh, but the rule is the rule.','Yoh, they will not be happy on that pit wall.'],
  hot:['He must pull out of the tow and give that engine some air, man.'],brakes:['Shift the brake balance, lift a bit earlier, and pray.'],fuelSave:['A few metres of coasting at every corner. It adds up, hey.'],
@@ -2064,7 +2058,7 @@ const HYPE=new Set(['pass','lead','contact','fl','win','gravel']);
 const FEM=new Set(DRV.filter(d=>/^(Rhoda|Dot|Wanda|Paige|Eileen|Anita|Bea|Carrie|Sandy)\b/.test(d)).map(d=>sur({name:d})));
 const sayT=t=>t.replace(/(\d+):(\d\d)\.(\d)\d*/g,(m,a,b,c)=>`${a} ${+b<10?'oh '+ +b:b} point ${c}`).replace(/\bP(\d+)\b/g,'P $1');
 const Comm={on:!DB.opt.nocomm,q:[],busy:false,lastSay:0,voice:null,til:0,recent:[],
-  cast(){try{const [a,b,z]=castVoices(speechSynthesis.getVoices());this.voice=a;this.voice2=b;this.za=z}catch(e){}},
+  cast(){try{[this.voice,this.voice2]=castVoices(speechSynthesis.getVoices())}catch(e){}},
   init(){if(this.inited)return;this.inited=true;this.cast()},
   // one voice at a time: every line gets a number, and only the current one may say it has finished
   id:0,reply:null,cur:0,ended:-1e9,calm:0,quiet:0,
@@ -2095,7 +2089,7 @@ const Comm={on:!DB.opt.nocomm,q:[],busy:false,lastSay:0,voice:null,til:0,recent:
     this.til=now+1100+text.length*66;this.spoke=false;
     if(Snd.on&&'speechSynthesis' in window){try{const vo=an?this.voice2:this.voice,u=this.u=new SpeechSynthesisUtterance(an?accent(sayT(text),vo):sayT(text));u.lang=vo?vo.lang:'en-GB';if(vo)u.voice=vo;[u.pitch,u.rate]=vTone(an,vo,/!/.test(text)&&x.pri>=3);
       u.onend=u.onerror=()=>{if(id===this.id)this.done()};speechSynthesis.speak(u);this.spoke=true;this.til+=2500;Snd.duck(true)}catch(e){}}},
-  filler(){const S=standings().filter(b=>!b.dnf&&b.fin==null);if(S.length<2)return;const opts=[];
+  filler(){const S=standings().filter(b=>!b.dnf&&b.fin==null);if(S.length<2||W.leaderDone!=null)return;const opts=[];
     opts.push(()=>this.say('fGap',{a:sur(S[0]),b:sur(S[1]),g:Math.max(.1,S[1].gap-S[0].gap).toFixed(1)},0));
     if(S.length>2)opts.push(()=>this.say('fTop',{a:sur(S[0]),b:sur(S[1]),c:sur(S[2])},0));
     const mv=S.map((b,i)=>({b,p:i+1,n:b.grid-(i+1)})).sort((x,y)=>y.n-x.n)[0];if(mv&&mv.n>=2)opts.push(()=>this.say('fMover',{a:sur(mv.b),n:NUM[mv.n]||mv.n,g:mv.b.grid,p:mv.p},0));
@@ -2114,7 +2108,7 @@ function watchOvertakes(){
   const pos=new Map(prev.map((b,i)=>[b,i]));let best=null;
   for(let i=0;i<S.length;i++){const a=S[i],pi=pos.get(a);if(pi==null||pi<=i)continue;
     for(let k=i+1;k<S.length;k++){const b=S[k],pk=pos.get(b);if(pk!=null&&pk<pi&&b.ghost<=0&&!b.ps&&!a.ps&&b.c.v>25&&a.prog-b.prog>2&&a.prog-b.prog<60){a.ov=(a.ov||0)+1;b.lost=(b.lost||0)+1;if(!best||i<best.i)best={a,b,i}}}}
-  if(!best)return;const p=best.i+1;
+  if(!best)return;const p=best.i+1+W.bots.filter(b=>b.fin!=null&&!b.dnf).length;
   if(p<=6)noteEv('pass',best.a,best.b,7-p);
   const ps=W.ps||(W.ps=new Map()),bk=ps.get(best.b.code+best.a.code),A=best.a,Z=best.b,ty=bk&&W.t-bk<25?'repass':(Z.c.wear||0)-(A.c.wear||0)>.3&&Z.tire.slick===A.tire.slick?'passTyre':'pass';ps.set(A.code+Z.code,W.t);
   if(p===1)Comm.say(ty==='repass'?'repass':'lead',{a:sur(best.a),b:sur(best.b),p},4);
@@ -2223,7 +2217,7 @@ function pitDecision(b){if(W.Q)return;if((b.me||b.eng)&&!window.__auto||!T.pit||
 function refreshModel(b){const old=b.m;scene.remove(old.g);disposeTree(old.g);const m=makeCar(b.liv,0,b.tire.col);scene.add(m.g);b.m=m;const i=botMdls.indexOf(old);if(i>=0)botMdls[i]=m}
 function onPitIn(b){const S=standings(),p=S.indexOf(b)+1,o={a:sur(b),p,y:(b.next||b.tire).name.toLowerCase()+'s'};
   if(p<=8||b===W.follow)Comm.say(b.wantPit==='wx'?'pitWx':b.wantPit==='wing'?'pitWing':'pitIn',o,2);
-  if(b.eng)W.pitEvent={b,done:false};else if(p<=6&&!W.pitEvent)W.pitEvent={b,done:false};else if(p<=6&&W.pitEvent.done)W.pitEvent={b,done:false}}
+  if(b.eng)W.pitEvent={b,t:W.rt,done:false};else if(p<=6&&!W.pitEvent)W.pitEvent={b,t:W.rt,done:false};else if(p<=6&&W.pitEvent.done)W.pitEvent={b,t:W.rt,done:false}}
 function servedPen(b){if(!b.order)return;rc(`${b.code} · ${PNAME[b.order.k]} served`,'ok');b.order=null;b.srv=0}
 function finishStop(b){const was=b.tire;b.tire=b.next||chooseTire(b);(W.stopL=W.stopL||[]).push({b,at:Math.max(0,b.prog/T.L),l:Math.min(W.laps,b.lapsDone+(b.c.s>T.L/2?1:0)),f:was,t:b.tire,s:b.stopLen});b.c.tire=b.tire;b.c.T=b.tire.start;b.c.wear=0;if(b.eng&&E)sysStop(b);b.stops=(b.stops||0)+1;b.fitP=b.prog;
   b.outT=W.t;if(b.eng&&E)E.chk=W.t+14;if(b.me){$('#tring').setAttribute('stroke',b.tire.col);$('#tlet').textContent=b.tire.id;$('#tname').textContent=b.tire.name}

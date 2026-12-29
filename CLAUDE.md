@@ -66,7 +66,7 @@ Hooks the tests use, also handy in the browser console:
 - Weather: `WX.wet` is the whole track, `c.lw` scales it for the bit of road under that car. `W.tk.seg` is how dry the racing line is, per segment, and only cars driving over it dry it
 - Tire life, weather, mistakes and breakdowns all scale with race length (`LK`, `WK`, `WQ`)
 - Progress is in local storage under `apex30v2`. Renaming that key wipes everyone's progress
-- Speed: scenery in `world` is placed once and never moves again, so anything that moves goes in `scene`. `cullFar` decides which scenery is drawn. `setRows` updates the standings in place. Searches along the track jump ahead using `T.sg`
+- Speed: scenery in `world` is placed once and never moves again, so anything that moves goes in `scene`. `cullFar` decides which scenery is drawn. `setRows` updates the standings in place. Searches along the track jump ahead using `T.sg`. Cars share their parts (`part`) until one is damaged: call `own` or `refine` before changing a mesh. `farCars` draws distant undamaged cars as one mesh. Write to the page only when a value changed (`setTxt`, `setA`, `hide`)
 - Everything shares one scope, so check a new global name is not already taken. `node --check` catches it
 
 ## Rules the game follows
@@ -105,8 +105,7 @@ These were all asked for. Keep them unless told otherwise.
 
 - Wet races on tight tracks (Monaco, Zandvoort) still have more contact than others
 - When every car pits at once, very short overlaps (0.1 to 0.2 s) can still happen at the pit entry in the rain. `stuck` cars ending in 3 in `tests/pits.js` are waiting behind their teammate, which is normal
-- Small stutters when a car is rebuilt at a pit stop, and possibly still in the first seconds of a race
-- The Nordschleife takes a second or two to load
+- Small stutters may still happen in the first seconds of a race
 - Frame rate still needs a reading on the owner's Mac. The target is a 240 Hz monitor (4.2 ms a frame). The one reading taken there showed 30 fps, possibly a cap by the browser or by battery saving. Auto graphics used to handle a cap and normal (not retina) screens wrongly; that is fixed. `__apex.hz()` in the console gives ms per screen refresh, ms per frame and the graphics level (0 is best). About 30 fps at level 0 after 30 s means a cap, not the graphics card
 - Commentary voices come from the browser, so they differ by browser. Edge has a real Afrikaans voice
 
