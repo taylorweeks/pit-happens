@@ -34,6 +34,7 @@ There is no pass/fail test suite. Each script plays the game at high speed and p
 | `node tests/jitter.js 1440 800` | Anything on screen that moves when a button is pressed |
 | `node tests/qualifying.js` | A championship qualifying hour from start to grid |
 | `node tests/search.js` | Every circuit can be found by its real name, and no real name is shown |
+| `node tests/quality.js` | What Auto graphics picks on made-up screens and graphics cards. Every `levels` line should end in `ok` |
 | `node tests/perf.js` | Time per physics step, and whether memory grows |
 
 To compare with an older version, set `GF`: `GF=/path/to/old/index.html node tests/pits.js monza:sun:6`. Results are random, so run anything surprising twice.
@@ -101,9 +102,10 @@ These were all asked for. Keep them unless told otherwise.
 ## Known rough spots
 
 - Wet races on tight tracks (Monaco, Zandvoort) still have more contact than others
+- When every car pits at once (`node tests/pits.js monza:cloud:5:1`), cars sometimes overlap at the pit entry (`1-2`, `2-2`), in some runs for a very long time, and a few wait more than 6 s in the lane
 - Small stutters in the first seconds of a race and when a car is rebuilt at a pit stop
 - The Nordschleife takes a couple of seconds to load
-- Frame rate needs a proper look on the owner's Mac. The target is a 240 Hz monitor, but the one reading taken there showed 30 fps (seconds into a race, in a remote-controlled Chrome window, so possibly throttled). The pause menu shows the current fps
+- Frame rate still needs a reading on the owner's Mac. The target is a 240 Hz monitor (4.2 ms a frame). The one reading taken there showed 30 fps, possibly a cap by the browser or by battery saving. Auto graphics used to handle a cap and normal (not retina) screens wrongly; that is fixed. `__apex.hz()` in the console gives ms per screen refresh, ms per frame and the graphics level (0 is best). About 30 fps at level 0 after 30 s means a cap, not the graphics card
 - Commentary voices come from the browser, so they differ by browser. Edge has a real Afrikaans voice
 
 ## Ideas not built yet

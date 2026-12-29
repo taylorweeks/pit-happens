@@ -743,18 +743,24 @@ function chunkWorld(){CHUNKS=[];const moved=new Map(),M=new THREE.Matrix4(),col=
 function cullFar(){const p=camera.position,z=Math.min(3.2,48/camera.fov)*(QL>2?.6:1);for(const c of CHUNKS)c.o.visible=p.distanceTo(c.s.center)-c.s.radius<c.far*z}
 /* ---------------- graphics quality: steps down by itself when frames take too long ---------------- */
 const QS=[[2,2048,1],[1.5,2048,1],[1.1,1024,1],[.85,1024,1],[.7,1024,0]],GFX={auto:'Auto',high:'High',low:'Low'};let QL=0,qAvg=16,qT=0,qUp=0;
-function setQ(l){QL=clamp(l,0,QS.length-1);const [pr,sm,sh]=QS[QL],d=devicePixelRatio||1,r=pr<1?pr*Math.min(d,1.5):Math.min(d,pr);renderer.setPixelRatio(r);if(sunL.shadow.mapSize.x!==sm){sunL.shadow.mapSize.set(sm,sm);if(sunL.shadow.map){sunL.shadow.map.dispose();sunL.shadow.map=null}}sunL.castShadow=!!sh;resize()}
+// pixels drawn per screen point at a level. It must never go up from one level to the next, on any screen
+const qRatio=l=>{const pr=QS[l][0],d=devicePixelRatio||1;return pr<1?pr*Math.min(d,1.2):Math.min(d,pr)};
+function setQ(l){QL=clamp(l,0,QS.length-1);const [,sm,sh]=QS[QL];if(sunL.shadow.mapSize.x!==sm){sunL.shadow.mapSize.set(sm,sm);if(sunL.shadow.map){sunL.shadow.map.dispose();sunL.shadow.map=null}}sunL.castShadow=!!sh;resize()}
 // there is no frame cap: the game draws every time the screen refreshes. refMs is what one refresh takes (4.2 ms at 240 Hz), and Auto works towards it
 let refMs=16.7,qB=0,fpsA=16.7;
 function findHz(done){const L=[];let p=0;const f=t=>{if(p)L.push(t-p);p=t;if(L.length<26&&t-f.t0<700)requestAnimationFrame(f);else{L.sort((a,b)=>a-b);const m=L[L.length>>1];if(m>1.5&&m<40)refMs=m;done()}};requestAnimationFrame(t=>{f.t0=t;f(t)})}
 function autoQ(ms){if(ms>400)return;fpsA+=(ms-fpsA)*.02;if((DB.opt.gfx||'auto')!=='auto')return;qT+=ms;qN++;if(qT<2000)return;qAvg=qT/qN;qT=qN=0;gAge++;
   // each look is a full two seconds; the first one after a change is thrown away while things settle
   if(gSkip){gSkip=0;return}
-  // lowering the detail did not help, so the screen (or the browser) is the limit and not the graphics card: put it back, and look again later
-  if(qB){const b=qB;qB=0;if(qAvg>b*.95&&qAvg<23){gHold=Math.max(refMs,qAvg);gAge=0;gSkip=1;setQ(QL-1);return}}
+  // frames came faster than the screen was thought to refresh: it was measured while busy, or the window moved to a faster screen. Aim for 240 Hz and let the check below find the limit
+  if(qAvg<refMs*.9)refMs=Math.min(4.2,qAvg);
+  // qB is the level and speed before the detail was lowered. If lowering it did not help, try the lowest level once. If that does not help either, the browser or
+  // the screen is the limit and not the graphics card: put it back, and look again later
+  if(qB){if(qAvg>qB.ms*.95){gSkip=1;if(QL<QS.length-1){setQ(QS.length-1);return}gHold=qAvg;gAge=0;setQ(qB.l);qB=0;return}if(QL===QS.length-1)gAge=99;qB=0}
   if(gHold&&gAge>30&&gTry<2){gHold=0;gTry++}
-  const r=gHold||refMs,lim=Math.min(23,r*(QL<2?1.25:2.2));
-  if(qAvg>lim&&QL<QS.length-1){qB=qAvg;gSkip=1;setQ(QL+1)}else if(qAvg<r*1.08&&QL>0&&(QL>2||r>12)&&gAge>14&&qUp<2){qUp++;gAge=0;gSkip=1;setQ(QL-1)}}
+  // on a normal screen the first levels all draw the same pixels, so go straight to the next one that draws fewer. Below about one pixel per point it gets soft, so that needs a better reason
+  const r=gHold||refMs,q=qRatio(QL),lim=gHold?r*1.25:Math.min(23,r*(QL<2&&(q>1.1||r>12)?1.25:2.2));let nx=QL+1;while(nx<QS.length&&qRatio(nx)>q-.01)nx++;
+  if(qAvg>lim&&nx<QS.length){qB={l:QL,ms:qAvg};gSkip=1;setQ(nx)}else if(qAvg<r*1.08&&QL>0&&(QL>2||r>12)&&gAge>14&&qUp<2){qUp++;gAge=0;gSkip=1;setQ(QL-1)}}
 let qN=0,gSkip=1,gHold=0,gAge=0,gTry=0;
 function applyGfx(){const g=DB.opt.gfx||'auto';qT=qN=qUp=qB=gHold=gAge=gTry=0;gSkip=1;setQ(g==='low'?3:0)}
 // Everything beside the road: guardrails, tyre stacks, paddock, grandstands, marshals, crowds and vehicles
@@ -937,7 +943,7 @@ const pMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:
  fragmentShader:'varying float va;varying vec3 vc;void main(){vec2 d=gl_PointCoord-.5;float r=dot(d,d);if(r>.25)discard;gl_FragColor=vec4(vc,va*(1.-r*4.));}'});
 const parts=new THREE.Points(pGeo,pMat);parts.frustumCulled=false;scene.add(parts);
 function emit(x,y,z,vx,vy,vz,life,size,col){y+=T.E(x,z);const i=pHead;pHead=(pHead+1)%NP;pPos[i*3]=x;pPos[i*3+1]=y;pPos[i*3+2]=z;pV[i*3]=vx;pV[i*3+1]=vy;pV[i*3+2]=vz;pL[i]=pM[i]=life;pS[i]=size;pC[i*3]=col[0];pC[i*3+1]=col[1];pC[i*3+2]=col[2]}
-function updParts(dt){for(let i=0;i<NP;i++){if(pL[i]<=0){pA[i]=0;continue}pL[i]-=dt;const k=Math.max(0,pL[i]/pM[i]);const sp=pC[i*3]===1;pA[i]=sp?Math.min(1,k*2):k*.3;if(!sp)pS[i]+=dt*2.2;else pV[i*3+1]-=9*dt;pPos[i*3]+=pV[i*3]*dt;pPos[i*3+1]+=pV[i*3+1]*dt;pPos[i*3+2]+=pV[i*3+2]*dt;pV[i*3]*=.97;pV[i*3+2]*=.97}
+function updParts(dt){const dr=Math.pow(.97,dt*60);for(let i=0;i<NP;i++){if(pL[i]<=0){pA[i]=0;continue}pL[i]-=dt;const k=Math.max(0,pL[i]/pM[i]);const sp=pC[i*3]===1;pA[i]=sp?Math.min(1,k*2):k*.3;if(!sp)pS[i]+=dt*2.2;else pV[i*3+1]-=9*dt;pPos[i*3]+=pV[i*3]*dt;pPos[i*3+1]+=pV[i*3+1]*dt;pPos[i*3+2]+=pV[i*3+2]*dt;pV[i*3]*=dr;pV[i*3+2]*=dr}
  pGeo.attributes.position.needsUpdate=pGeo.attributes.a.needsUpdate=pGeo.attributes.sz.needsUpdate=pGeo.attributes.col.needsUpdate=true}
 const NR=4000,rainLocal=new Float32Array(NR*3),rainPos=new Float32Array(NR*6);
 for(let i=0;i<NR;i++){rainLocal[i*3]=(Math.random()-.5)*80;rainLocal[i*3+1]=Math.random()*30;rainLocal[i*3+2]=(Math.random()-.5)*80}
@@ -2773,7 +2779,7 @@ $('#pGo').onclick=()=>pauseGame(false);$('#pRe').onclick=restart;$('#pMe').oncli
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame(true)});
 let layT=0;const LAY={eh:0,mw:0,mh:0,eng:false};
 function layout(){const m=$('#menu'),e=$('#engp');LAY.mw=m.offsetWidth;LAY.mh=m.offsetHeight;LAY.eng=!e.hidden;LAY.eh=LAY.eng?e.offsetHeight:0}
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();pMat.uniforms.scale.value=h*.6*renderer.getPixelRatio()/Math.min(devicePixelRatio||1,2);layT=0}
+function resize(){const w=innerWidth,h=innerHeight,q=qRatio(QL);if(renderer.getPixelRatio()!==q)renderer.setPixelRatio(q);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();pMat.uniforms.scale.value=h*.6*renderer.getPixelRatio()/Math.min(devicePixelRatio||1,2);layT=0}
 addEventListener('resize',resize);
 const v3=new THREE.Vector3(),camPos=new THREE.Vector3(),look=new THREE.Vector3();let acc=0,last=performance.now(),stepN=0;
 function stepGame(){
