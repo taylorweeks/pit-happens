@@ -45,7 +45,7 @@ Races have tire wear and temperature, changing weather with a rain radar, damage
 
 In Engineer mode, `P` calls the car in, `T` opens the data screens and `1` `2` `3` answer the radio. In Watch mode, `←` `→` change the car you follow, `V` turns the auto director on and `I` toggles the TV graphics. Touch and gamepads work too.
 
-## Files
+## Development
 
 | File | What is in it |
 |---|---|
