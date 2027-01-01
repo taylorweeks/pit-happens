@@ -8,7 +8,7 @@ A low-poly, F1-style racing game that runs in the browser. Parody teams, drivers
 
 **[Play it in your browser](https://taylorweeks.github.io/pit-happens/)**
 
-To run your own copy, open `index.html` in a browser. There is nothing to install or build, but you need an internet connection the first time, because Three.js and the font load from the web.
+To run your own copy, open `index.html` in a browser. There is nothing to install or build, and it works without an internet connection.
 
 If you would rather use a local server:
 
@@ -52,7 +52,8 @@ In Engineer mode, `P` calls the car in, `T` opens the data screens and `1` `2` `
 | `index.html` | Page structure |
 | `style.css` | All styling |
 | `CLAUDE.md` | Notes for working on the code with Claude Code |
-| `tests/` | Headless browser checks |
+| `lib/`, `fonts/` | Three.js and the font |
+| `tests/` | Automated checks. `npm install`, `npx playwright install chromium`, then `npm test` |
 | `icon.svg`, `icon-*.png`, `manifest.webmanifest` | Tab icon and home screen icons |
 | `game.js` | The whole game: tracks, physics, bots, race control, commentary, cameras |
 
@@ -60,10 +61,10 @@ Progress is saved in the browser's local storage.
 
 ## Credits
 
-- [Three.js](https://threejs.org) r128 (MIT)
+- [Three.js](https://threejs.org) r128 (MIT, see `licenses/`)
 - Grand Prix layouts: [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits) (MIT, see `licenses/`)
 - Other circuits: [GameDev-Toolkit/global-motorsport-circuits-json](https://github.com/GameDev-Toolkit/global-motorsport-circuits-json) (Apache 2.0, see `licenses/`). The data was thinned and re-origined.
 - Nordschleife: [drjackyl/JRT-Trackmaps](https://github.com/drjackyl/JRT-Trackmaps) (public domain)
-- Font: [Titillium Web](https://fonts.google.com/specimen/Titillium+Web)
+- Font: [Titillium Web](https://fonts.google.com/specimen/Titillium+Web) (SIL Open Font License, see `licenses/`)
 
 This is a parody. It is not connected to Formula 1, the FIA, or any real team, driver, circuit or sponsor.
