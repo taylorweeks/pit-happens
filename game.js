@@ -4,10 +4,12 @@ const clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,t)=>a+(b-a)*t, sm01=u=>{u=clamp(u,
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function hashStr(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
 const fmt=t=>t==null?'—':(t>=60?Math.floor(t/60)+':'+(t%60).toFixed(3).padStart(6,'0'):t.toFixed(3));
-let E=null,DB={};try{DB=JSON.parse(localStorage.getItem('apex30v2')||'{}')||{}}catch(e){}
+let E=null,DB={};
+// a save that cannot be read is put aside, because the next save would overwrite it
+{let raw;try{raw=localStorage.getItem('apex30v2');DB=JSON.parse(raw||'{}')||{}}catch(e){console.warn('Saved progress could not be read',e);if(raw)try{localStorage.setItem('apex30v2.damaged',raw)}catch{}}}
 DB.bests=DB.bests||{};DB.opt=DB.opt||{};
 // when storage is full, drop the oldest saved ghost (never the time itself) and try again
-const save=()=>{try{localStorage.setItem('apex30v2',JSON.stringify(DB))}catch(e){const k=e.name==='QuotaExceededError'&&Object.keys(DB.bests).find(k=>DB.bests[k].ghost);if(k){delete DB.bests[k].ghost;save()}}};
+const save=()=>{try{localStorage.setItem('apex30v2',JSON.stringify(DB))}catch(e){const k=e.name==='QuotaExceededError'&&Object.keys(DB.bests).find(k=>DB.bests[k].ghost);if(k){delete DB.bests[k].ghost;save()}else console.warn('Progress was not saved',e)}};
 
 /* ---------------- constants ---------------- */
 const MU0=1.85,G=9.81,DF=0.0005,CD=0.00105,PWR=1000,WB=3.6,HW=7,KERB=1.5,DS=3,PDT=1/120;
@@ -2669,12 +2671,13 @@ function tear(b,me,test,thrown,imp){const q=cutFaces(me,test),n=q.p.length/3;if(
 function hang(b,key,q,pv,rot,life){if(!q.p.length)return null;const o=new THREE.Group();o.add(piece(q,pv));o.position.set(...pv);o.rotation.set(...rot);b.m.n.add(o);(b.m.hang=b.m.hang||{})[key]={o,rot,life,t:Math.random()*9};return o}
 function letGo(b,key){const h=b.m.hang&&b.m.hang[key];if(!h)return false;delete b.m.hang[key];const c=b.c,p=h.o.position,x=p.x,y=p.y,z=p.z;b.m.n.remove(h.o);h.o.rotation.y+=c.h;toss(h.o,toWorld(c,x,y+.15,z),c.vx*.55+(Math.random()-.5)*5,3.5+Math.random()*4,c.vz*.55+(Math.random()-.5)*5,11,.09);shards(c,x,y,z,6,[b.liv.b,0x1b1c21],7);return true}
 // what sits under the bodywork: radiators, engine, exhausts, gearbox and the front crash structure
-function innards(b){if(b.m.inn)return;const g=new CB(),pipe=C3(0xa8703c),al=C3(0x9aa1aa),dk=C3(0x121317);
+function innards(b){if(b.m.inn)return;const m=new THREE.Mesh(part('innards',innardsGeo),carMat);m.castShadow=true;b.m.inn=m;b.m.n.add(m)}
+function innardsGeo(){const g=new CB(),pipe=C3(0xa8703c),al=C3(0x9aa1aa),dk=C3(0x121317);
   for(const s of[-1,1]){g.add(new THREE.BoxGeometry(.24,.28,1.5),dk,[s*.43,.29,-.1]);g.add(new THREE.BoxGeometry(.05,.3,.85),al,[s*.6,.31,.2],[0,s*.12,s*-.32]);for(let k=0;k<6;k++)g.add(new THREE.BoxGeometry(.06,.31,.02),C3(0x4b5058),[s*.605,.31,-.12+k*.13],[0,s*.12,s*-.32]);g.rod([s*.56,.4,-.25],[s*.3,.46,-.75],.035,al);g.rod([s*.6,.2,-.3],[s*.34,.24,-1],.03,C3(0x2c62b8));g.add(new THREE.BoxGeometry(.14,.12,.24),C3(0x2f9e58),[s*.5,.24,-.62]);
     for(let k=0;k<3;k++)g.rod([s*.16,.6,-.72-k*.17],[s*.27,.42,-.95-k*.12],.027,pipe);g.rod([s*.27,.42,-.95],[s*.1,.56,-1.85],.04,pipe)}
   g.add(new THREE.BoxGeometry(.3,.36,.72),C3(0x3d4149),[0,.46,-.88]);g.add(new THREE.BoxGeometry(.2,.08,.6),al,[0,.68,-.88]);g.add(new THREE.BoxGeometry(.2,.26,.7),C3(0x2a2c32),[0,.36,-1.6]);g.rod([0,.74,-.45],[0,.7,-1.1],.06,dk);
   g.add(new THREE.BoxGeometry(.2,.15,.12),C3(0xb9a04a),[0,.27,2.02]);
-  const m=g.mesh(carMat);b.m.inn=m;b.m.n.add(m)}
+  return g.geo()}
 // scrapes: long streaks of bare carbon and of the other car's paint, or the wall's concrete
 function scuff(b,d,live){if(live){(b.scuffs=b.scuffs||[]).push(d);if(b.scuffs.length>12)b.scuffs.shift()}const o=C3(d.col);
   for(const me of[b.m.body,b.m.wing]){refine(me);const P=me.geometry.attributes.position.array,C=me.geometry.attributes.color.array;let hit=false;
