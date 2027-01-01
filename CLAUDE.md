@@ -12,7 +12,8 @@ It started as a claude.ai artifact, so there is an older copy of the game there.
 - `style.css`: all styling. The first four lines are base rules the page needs
 - `game.js`: the whole game, about 2,900 lines in one block scope. Lines are long and dense. Search for the `/* ---------------- name ---------------- */` headings to find a section
 - `tests/`: headless browser scripts, see below
-- `licenses/`: licenses for the map data
+- `lib/`, `fonts/`: Three.js and the font. The game loads nothing from other servers, so keep it that way
+- `licenses/`: licenses for the map data, Three.js and the font
 
 ## Run and check
 
@@ -20,7 +21,9 @@ It started as a claude.ai artifact, so there is an older copy of the game there.
 - Syntax: `npm run check`. Do this after every edit to `game.js`
 - Tests, first time: `npm install && npx playwright install chromium`
 
-There is no pass/fail test suite. Each script plays the game at high speed and prints numbers to judge. Run them from the repo root:
+`npm test` takes about a minute and must pass before anything goes to `main`. It uses fixed random numbers, so a failure is real. When you fix a bug, add the steps that showed it to `tests/rules.test.js` and check that the test fails without the fix.
+
+The other scripts play the game at high speed and print numbers to judge. Run them from the repo root:
 
 | Command | What it tells you |
 |---|---|
